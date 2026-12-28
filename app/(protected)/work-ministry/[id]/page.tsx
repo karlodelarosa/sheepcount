@@ -4,12 +4,23 @@
 import { MinistryDetailPage } from "./index";
 
 interface MinistryPageProps {
+  searchParams: Promise<{ tab?: string }>;
   params: Promise<{
     id: string;
   }>;
 }
 
-export default async function MinistryPage({ params }: MinistryPageProps) {
+export default async function MinistryPage({
+  params,
+  searchParams,
+}: MinistryPageProps) {
   const { id } = await params;
-  return <MinistryDetailPage ministryId={id} />;
+  const { tab } = await searchParams;
+  return (
+    <MinistryDetailPage
+      key={id}
+      ministryId={id}
+      initialTab={tab === "teams" || tab === "roles" ? tab : "members"}
+    />
+  );
 }

@@ -197,8 +197,12 @@ export function DeployCandidateDialog({
     setServiceRole("");
   }, [candidate?.targetMinistryId, open]);
 
+  const validTeamRole =
+    teamId === "none" ||
+    roleOptions.some(option => option.name === serviceRole);
+
   const deploy = async () => {
-    if (!candidate || !ministryId || !role.trim()) return;
+    if (!candidate || !ministryId || !role.trim() || !validTeamRole) return;
     if (
       await deployCandidate({
         candidateId: candidate.id,
@@ -297,19 +301,18 @@ export function DeployCandidateDialog({
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
-            <Label>Service role (optional)</Label>
+            <Label>
+              Service role{" "}
+              {teamId === "none"
+                ? "(select a team first)"
+                : "(required for team)"}
+            </Label>
             {roleOptions.length > 0 ? (
-              <Select
-                value={serviceRole || "none"}
-                onValueChange={value =>
-                  setServiceRole(value === "none" ? "" : value)
-                }
-              >
+              <Select value={serviceRole} onValueChange={setServiceRole}>
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Select service role" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No service role</SelectItem>
                   {roleOptions.map(option => (
                     <SelectItem key={option.id} value={option.name}>
                       {option.name}
@@ -318,12 +321,11 @@ export function DeployCandidateDialog({
                 </SelectContent>
               </Select>
             ) : (
-              <Input
-                value={serviceRole}
-                maxLength={100}
-                onChange={event => setServiceRole(event.target.value)}
-                placeholder="e.g. Musician"
-              />
+              <p className="text-sm text-muted-foreground">
+                {teamId === "none"
+                  ? "Choose a team to select a service role."
+                  : "Configure roles for this team in Work Ministry before deploying to it."}
+              </p>
             )}
           </div>
         </div>
@@ -333,7 +335,13 @@ export function DeployCandidateDialog({
           </Button>
           <Button
             onClick={() => void deploy()}
-            disabled={!candidate || !ministryId || !role.trim() || isSaving}
+            disabled={
+              !candidate ||
+              !ministryId ||
+              !role.trim() ||
+              !validTeamRole ||
+              isSaving
+            }
             className="bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)] focus-visible:ring-[var(--accent-color)]"
           >
             {isSaving && <Loader2 className="mr-2 size-4 animate-spin" />}

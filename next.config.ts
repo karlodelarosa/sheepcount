@@ -47,4 +47,6 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-initOpenNextCloudflareForDev();
+// Next dev loads this config in multiple processes. Keep their emulated bindings
+// ephemeral so workerd instances don't contend for .wrangler's SQLite files.
+initOpenNextCloudflareForDev({ persist: false });

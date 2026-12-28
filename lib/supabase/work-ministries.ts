@@ -12,6 +12,7 @@ export type WorkMinistry = {
 
 export type WorkMinistryTeam = {
   id: string;
+  headPersonId: string | null;
   ministryId: string;
   name: string;
   description: string;
@@ -20,6 +21,7 @@ export type WorkMinistryTeam = {
 
 export type WorkMinistryTeamRole = {
   id: string;
+  description: string;
   teamId: string;
   name: string;
   sortOrder: number;
@@ -47,6 +49,7 @@ type DbWorkMinistry = {
 
 type DbWorkMinistryTeam = {
   id: string;
+  head_person_id: string | null;
   work_ministry_id: string;
   name: string;
   description: string;
@@ -55,6 +58,7 @@ type DbWorkMinistryTeam = {
 
 type DbWorkMinistryTeamRole = {
   id: string;
+  description: string;
   work_ministry_team_id: string;
   name: string;
   sort_order: number;
@@ -86,6 +90,7 @@ function toWorkMinistryTeam(row: DbWorkMinistryTeam): WorkMinistryTeam {
   return {
     id: row.id,
     ministryId: row.work_ministry_id,
+    headPersonId: row.head_person_id,
     name: row.name,
     description: row.description,
     sortOrder: row.sort_order,
@@ -98,6 +103,7 @@ function toWorkMinistryTeamRole(
   return {
     id: row.id,
     teamId: row.work_ministry_team_id,
+    description: row.description,
     name: row.name,
     sortOrder: row.sort_order,
   };
@@ -151,7 +157,7 @@ export async function fetchWorkMinistryTeams(
   const { data, error } = await supabase
     .from("work_ministry_teams")
     .select(
-      "id, work_ministry_id, name, description, sort_order, work_ministries!inner(organization_id)",
+      "id, work_ministry_id, name, description, head_person_id, sort_order, work_ministries!inner(organization_id)",
     )
     .eq("work_ministries.organization_id", organizationId)
     .order("sort_order")
@@ -168,7 +174,7 @@ export async function fetchWorkMinistryTeamRoles(
   const { data, error } = await supabase
     .from("work_ministry_team_roles")
     .select(
-      "id, work_ministry_team_id, name, sort_order, work_ministry_teams!inner(work_ministries!inner(organization_id))",
+      "id, work_ministry_team_id, name, description, sort_order, work_ministry_teams!inner(work_ministries!inner(organization_id))",
     )
     .eq("work_ministry_teams.work_ministries.organization_id", organizationId)
     .order("sort_order")
@@ -193,6 +199,18 @@ export async function fetchWorkMinistryMembers(
   return (data as DbWorkMinistryMember[]).map(toWorkMinistryMember);
 }
 
+function requiredName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Name is required");
+  return trimmed;
+}
+
+export type UpdateWorkMinistryInput = {
+  name?: string;
+  description?: string;
+  headPersonId?: string | null;
+};
+
 export type CreateWorkMinistryInput = {
   name: string;
   description?: string;
@@ -202,6 +220,7 @@ export type CreateWorkMinistryInput = {
 
 export type CreateWorkMinistryTeamInput = {
   name: string;
+  headPersonId?: string | null;
   description?: string;
   sortOrder?: number;
 };
@@ -215,7 +234,7 @@ export async function createWorkMinistry(
     .from("work_ministries")
     .insert({
       organization_id: organizationId,
-      name: input.name.trim(),
+      name: requiredName(input.name),
       description: input.description?.trim() ?? "",
       color: input.color ?? "purple",
       sort_order: input.sortOrder ?? 0,
@@ -244,11 +263,14 @@ export async function deleteWorkMinistry(
 export async function updateWorkMinistry(
   supabase: SupabaseClient,
   ministryId: string,
-  input: { headPersonId?: string | null },
+  input: UpdateWorkMinistryInput,
 ): Promise<WorkMinistry> {
   const updates: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
+  if (input.name !== undefined) updates.name = requiredName(input.name);
+  if (input.description !== undefined)
+    updates.description = input.description.trim();
   if (input.headPersonId !== undefined) {
     updates.head_person_id = input.headPersonId;
   }
@@ -275,11 +297,14 @@ export async function createWorkMinistryTeam(
     .from("work_ministry_teams")
     .insert({
       work_ministry_id: ministryId,
-      name: input.name.trim(),
+      head_person_id: input.headPersonId ?? null,
+      name: requiredName(input.name),
       description: input.description?.trim() ?? "",
       sort_order: input.sortOrder ?? 0,
     })
-    .select("id, work_ministry_id, name, description, sort_order")
+    .select(
+      "id, work_ministry_id, name, description, head_person_id, sort_order",
+    )
     .single();
 
   if (error) throw error;
@@ -294,7 +319,9 @@ export async function updateWorkMinistryTeam(
   const updates: Record<string, unknown> = {
     updated_at: new Date().toISOString(),
   };
-  if (input.name !== undefined) updates.name = input.name.trim();
+  if (input.name !== undefined) updates.name = requiredName(input.name);
+  if (input.headPersonId !== undefined)
+    updates.head_person_id = input.headPersonId;
   if (input.description !== undefined)
     updates.description = input.description.trim();
   if (input.sortOrder !== undefined) updates.sort_order = input.sortOrder;
@@ -303,7 +330,9 @@ export async function updateWorkMinistryTeam(
     .from("work_ministry_teams")
     .update(updates)
     .eq("id", teamId)
-    .select("id, work_ministry_id, name, description, sort_order")
+    .select(
+      "id, work_ministry_id, name, description, head_person_id, sort_order",
+    )
     .single();
 
   if (error) throw error;
@@ -327,17 +356,43 @@ export async function addWorkMinistryTeamRole(
   teamId: string,
   name: string,
   sortOrder = 0,
+  description = "",
 ): Promise<WorkMinistryTeamRole> {
   const { data, error } = await supabase
     .from("work_ministry_team_roles")
     .insert({
       work_ministry_team_id: teamId,
-      name: name.trim(),
+      name: requiredName(name),
+      description: description.trim(),
       sort_order: sortOrder,
     })
-    .select("id, work_ministry_team_id, name, sort_order")
+    .select("id, work_ministry_team_id, name, description, sort_order")
     .single();
 
+  if (error) throw error;
+  return toWorkMinistryTeamRole(data as DbWorkMinistryTeamRole);
+}
+
+export type UpdateWorkMinistryTeamRoleInput = {
+  name: string;
+  description: string;
+};
+
+export async function updateWorkMinistryTeamRole(
+  supabase: SupabaseClient,
+  roleId: string,
+  input: UpdateWorkMinistryTeamRoleInput,
+): Promise<WorkMinistryTeamRole> {
+  // The database trigger synchronizes member labels in this same transaction.
+  const { data, error } = await supabase
+    .from("work_ministry_team_roles")
+    .update({
+      name: requiredName(input.name),
+      description: input.description.trim(),
+    })
+    .eq("id", roleId)
+    .select("id, work_ministry_team_id, name, description, sort_order")
+    .single();
   if (error) throw error;
   return toWorkMinistryTeamRole(data as DbWorkMinistryTeamRole);
 }

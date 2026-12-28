@@ -41,7 +41,7 @@ import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
 import { cn } from "@/lib/utils";
 import { AddWorkMinistryDialog } from "./_components/add-work-ministry-dialog";
 import { ManageMinistriesDialog } from "./_components/manage-ministries-dialog";
-import { ManageMinistryTeamsDialog } from "./_components/manage-ministry-teams-dialog";
+import { MinistrySettingsDialog } from "./_components/ministry-settings-dialog";
 import {
   filterMinistries,
   getMinistryCounts,
@@ -60,7 +60,9 @@ export function MinistriesView() {
     useGroupsMinistry();
   const [addOpen, setAddOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
-  const [teamMinistry, setTeamMinistry] = useState<WorkMinistry | null>(null);
+  const [settingsMinistry, setSettingsMinistry] = useState<WorkMinistry | null>(
+    null,
+  );
   const [search, setSearch] = useState("");
   const [teamFilter, setTeamFilter] = useState<TeamFilter>("all");
   const [quick, setQuick] = useState<MinistryQuickFilter>("all");
@@ -104,10 +106,10 @@ export function MinistriesView() {
           variant="outline"
           size="sm"
           className="gap-1.5 rounded-xl"
-          onClick={() => setTeamMinistry(ministry)}
+          onClick={() => setSettingsMinistry(ministry)}
         >
           <Settings2 className="size-4" />
-          Manage Teams
+          Settings
         </Button>
         <Button
           asChild
@@ -411,7 +413,7 @@ export function MinistriesView() {
             <TableHeader>
               <TableRow>
                 <TableHead>Ministry</TableHead>
-                <TableHead>Department Head</TableHead>
+                <TableHead>Ministry Head</TableHead>
                 <TableHead>Members</TableHead>
                 <TableHead>Teams</TableHead>
                 <TableHead>Actions</TableHead>
@@ -460,15 +462,15 @@ export function MinistriesView() {
       )}
       <AddWorkMinistryDialog open={addOpen} onOpenChange={setAddOpen} />
       <ManageMinistriesDialog open={manageOpen} onOpenChange={setManageOpen} />
-      {teamMinistry && (
-        <ManageMinistryTeamsDialog
-          key={teamMinistry.id}
-          open
-          ministryId={teamMinistry.id}
-          ministryName={teamMinistry.name}
-          onOpenChange={open => {
-            if (!open) setTeamMinistry(null);
-          }}
+      {settingsMinistry && (
+        <MinistrySettingsDialog
+          key={settingsMinistry.id}
+          ministry={
+            workMinistries.find(
+              ministry => ministry.id === settingsMinistry.id,
+            ) ?? settingsMinistry
+          }
+          onClose={() => setSettingsMinistry(null)}
         />
       )}
     </div>

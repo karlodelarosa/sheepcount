@@ -72,6 +72,9 @@ import {
   updateWorkMinistry,
   updateWorkMinistryMember,
   updateWorkMinistryTeam,
+  updateWorkMinistryTeamRole,
+  type UpdateWorkMinistryInput,
+  type UpdateWorkMinistryTeamRoleInput,
   type CreateWorkMinistryInput,
   type CreateWorkMinistryTeamInput,
   type WorkMinistry,
@@ -130,6 +133,14 @@ type GroupsMinistryContextValue = {
   addWorkMinistry: (
     input: CreateWorkMinistryInput,
   ) => Promise<WorkMinistry | null>;
+  updateWorkMinistryById: (
+    ministryId: string,
+    input: UpdateWorkMinistryInput,
+  ) => Promise<WorkMinistry | null>;
+  updateTeamRoleOption: (
+    roleId: string,
+    input: UpdateWorkMinistryTeamRoleInput,
+  ) => Promise<WorkMinistryTeamRole | null>;
   assignWorkMinistryHead: (
     ministryId: string,
     personId: string | null,
@@ -147,6 +158,7 @@ type GroupsMinistryContextValue = {
   addTeamRoleOption: (
     teamId: string,
     name: string,
+    description?: string,
   ) => Promise<WorkMinistryTeamRole | null>;
   removeTeamRoleOption: (roleId: string) => Promise<boolean>;
   getMinistryTeams: (ministryId: string) => WorkMinistryTeam[];
@@ -532,6 +544,52 @@ export function GroupsMinistryProvider({
     [organizationId, refreshGroupsMinistry, supabase],
   );
 
+  const updateWorkMinistryById = useCallback(
+    async (
+      ministryId: string,
+      input: UpdateWorkMinistryInput,
+    ): Promise<WorkMinistry | null> => {
+      setIsSaving(true);
+      try {
+        const ministry = await updateWorkMinistry(supabase, ministryId, input);
+        await refreshGroupsMinistry();
+        toast.success("Ministry updated");
+        return ministry;
+      } catch (error) {
+        toast.error("Failed to update ministry", {
+          description: getErrorMessage(error),
+        });
+        return null;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshGroupsMinistry, supabase],
+  );
+
+  const updateTeamRoleOption = useCallback(
+    async (
+      roleId: string,
+      input: UpdateWorkMinistryTeamRoleInput,
+    ): Promise<WorkMinistryTeamRole | null> => {
+      setIsSaving(true);
+      try {
+        const role = await updateWorkMinistryTeamRole(supabase, roleId, input);
+        await refreshGroupsMinistry();
+        toast.success("Role updated");
+        return role;
+      } catch (error) {
+        toast.error("Failed to update role", {
+          description: getErrorMessage(error),
+        });
+        return null;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshGroupsMinistry, supabase],
+  );
+
   const assignWorkMinistryHead = useCallback(
     async (
       ministryId: string,
@@ -544,11 +602,11 @@ export function GroupsMinistryProvider({
         });
         await refreshGroupsMinistry();
         toast.success(
-          personId ? "Department head assigned" : "Department head cleared",
+          personId ? "Ministry head assigned" : "Ministry head cleared",
         );
         return ministry;
       } catch (error) {
-        toast.error("Failed to assign department head", {
+        toast.error("Failed to assign ministry head", {
           description: getErrorMessage(error),
         });
         return null;
@@ -649,10 +707,17 @@ export function GroupsMinistryProvider({
     async (
       teamId: string,
       name: string,
+      description = "",
     ): Promise<WorkMinistryTeamRole | null> => {
       setIsSaving(true);
       try {
-        const role = await addWorkMinistryTeamRole(supabase, teamId, name);
+        const role = await addWorkMinistryTeamRole(
+          supabase,
+          teamId,
+          name,
+          0,
+          description,
+        );
         await refreshGroupsMinistry();
         return role;
       } catch (error) {
@@ -1037,6 +1102,8 @@ export function GroupsMinistryProvider({
         updateWorkMinistryMemberById,
         removeWorkMinistryMemberById,
         addWorkMinistry,
+        updateWorkMinistryById,
+        updateTeamRoleOption,
         assignWorkMinistryHead,
         removeWorkMinistryById,
         addWorkMinistryTeam,

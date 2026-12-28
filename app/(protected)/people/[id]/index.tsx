@@ -698,18 +698,20 @@ export function PersonDetails({
         isLoading={isSaving}
       />
 
-      <AssignMinistryDialog
-        open={assignOpen}
-        onOpenChange={setAssignOpen}
-        personName={person.name}
-        ministries={workMinistries}
-        teams={workMinistryTeams}
-        teamRoles={workMinistryTeamRoles}
-        assignedMinistryIds={ministriesList.map(a => a.ministryId)}
-        onAssign={(ministryId, role, options) =>
-          void assignWorkMinistryMember(personId, ministryId, role, options)
-        }
-      />
+      {assignOpen && (
+        <AssignMinistryDialog
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          personName={person.name}
+          ministries={workMinistries}
+          teams={workMinistryTeams}
+          teamRoles={workMinistryTeamRoles}
+          assignedMinistryIds={ministriesList.map(a => a.ministryId)}
+          onAssign={(ministryId, role, options) =>
+            assignWorkMinistryMember(ministryId, personId, role, options)
+          }
+        />
+      )}
 
       <AssignHouseholdDialog
         open={householdOpen}
