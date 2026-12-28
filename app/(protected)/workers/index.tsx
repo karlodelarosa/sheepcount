@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { DirectoryTitleCard } from "@/components/ui/directory-page-header";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Card,
@@ -40,18 +41,18 @@ import {
 } from "lucide-react";
 import { usePeople, type Person } from "@/lib/people";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
-import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
 import {
-  getMembershipDisplayColor,
-  getMembershipDisplayLabel,
-  getPersonVisitDate,
-  isAttenderNewComer,
-} from "@/lib/membership-path";
+  getMinistrySigningStatus,
+  MINISTRY_SIGNING_LABELS,
+} from "@/lib/ministry-signing";
+import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
+import { getPersonVisitDate, isAttenderNewComer } from "@/lib/membership-path";
 import { cn } from "@/lib/utils";
 import { OverviewStatCard } from "@/components/overview-stat-card";
 import { splitServingPeople } from "@/lib/worker-onboarding";
 import { useWorkerOnboarding } from "@/lib/worker-onboarding-context";
 import { WorkerOnboardingDashboard } from "./_components/onboarding-dashboard";
+import { PersonStatusSelect } from "./_components/person-status-select";
 import { AddWorkerCandidateDialog } from "./_components/onboarding-setup-dialogs";
 
 const panelCard =
@@ -96,6 +97,7 @@ function MinistryInvolvement({ personId }: { personId: string }) {
             const detail = formatMinistryAssignmentLabel(a);
             return detail && detail !== "Member" ? ` · ${detail}` : "";
           })()}
+          {` · ${MINISTRY_SIGNING_LABELS[getMinistrySigningStatus(a)]}`}
         </Badge>
       ))}
     </div>
@@ -115,7 +117,6 @@ function WorkersTable({
   emptyMessage?: string;
   searchPlaceholder?: string;
 }) {
-  const router = useRouter();
   const filtered = useMemo(
     () =>
       people.filter(
@@ -149,15 +150,14 @@ function WorkersTable({
               <TableHead className="min-w-[200px]">
                 Ministry Involvement
               </TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="w-10" />
+              <TableHead>Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={5}
                   className="text-center text-slate-500 dark:text-zinc-500 py-10"
                 >
                   {emptyMessage}
@@ -167,15 +167,17 @@ function WorkersTable({
               filtered.map(person => (
                 <TableRow
                   key={person.id}
-                  className="cursor-pointer hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
-                  onClick={() => router.push(`/people/${person.id}`)}
+                  className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <PersonAvatar name={person.name} />
-                      <span className="font-medium text-slate-900 dark:text-white">
+                      <Link
+                        href={`/people/${person.id}`}
+                        className="font-medium text-slate-900 hover:underline dark:text-white"
+                      >
                         {person.name}
-                      </span>
+                      </Link>
                     </div>
                   </TableCell>
                   <TableCell className="text-slate-600 dark:text-zinc-400">
@@ -184,21 +186,11 @@ function WorkersTable({
                   <TableCell className="text-slate-600 dark:text-zinc-400 text-sm">
                     {person.email || person.phone || "—"}
                   </TableCell>
-                  <TableCell onClick={e => e.stopPropagation()}>
+                  <TableCell>
                     <MinistryInvolvement personId={person.id} />
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      className={`rounded-lg ${getMembershipDisplayColor(person.membershipType, getPersonVisitDate(person))}`}
-                    >
-                      {getMembershipDisplayLabel(
-                        person.membershipType,
-                        getPersonVisitDate(person),
-                      )}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                    <PersonStatusSelect person={person} />
                   </TableCell>
                 </TableRow>
               ))
@@ -214,16 +206,13 @@ function MembershipTable({
   people,
   search,
   onSearchChange,
-  showNewComer = false,
   emptyMessage,
 }: {
   people: Person[];
   search: string;
   onSearchChange: (v: string) => void;
-  showNewComer?: boolean;
   emptyMessage: string;
 }) {
-  const router = useRouter();
   const filtered = useMemo(
     () =>
       people.filter(
@@ -253,16 +242,15 @@ function MembershipTable({
               <TableHead>Name</TableHead>
               <TableHead>Household</TableHead>
               <TableHead>Joined</TableHead>
-              {showNewComer && <TableHead>Status</TableHead>}
+              <TableHead>Status</TableHead>
               <TableHead>Contact</TableHead>
-              <TableHead className="w-10" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={showNewComer ? 6 : 5}
+                  colSpan={5}
                   className="text-center text-slate-500 dark:text-zinc-500 py-10"
                 >
                   {emptyMessage}
@@ -272,15 +260,17 @@ function MembershipTable({
               filtered.map(person => (
                 <TableRow
                   key={person.id}
-                  className="cursor-pointer hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
-                  onClick={() => router.push(`/people/${person.id}`)}
+                  className="hover:bg-slate-50/80 dark:hover:bg-zinc-800/40"
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <PersonAvatar name={person.name} />
-                      <span className="font-medium text-slate-900 dark:text-white">
+                      <Link
+                        href={`/people/${person.id}`}
+                        className="font-medium text-slate-900 hover:underline dark:text-white"
+                      >
                         {person.name}
-                      </span>
+                      </Link>
                     </div>
                   </TableCell>
                   <TableCell className="text-slate-600 dark:text-zinc-400">
@@ -289,23 +279,11 @@ function MembershipTable({
                   <TableCell className="text-slate-600 dark:text-zinc-400 text-sm">
                     {formatDate(person.joinDate)}
                   </TableCell>
-                  {showNewComer && (
-                    <TableCell>
-                      <Badge
-                        className={`rounded-lg ${getMembershipDisplayColor(person.membershipType, getPersonVisitDate(person))}`}
-                      >
-                        {getMembershipDisplayLabel(
-                          person.membershipType,
-                          getPersonVisitDate(person),
-                        )}
-                      </Badge>
-                    </TableCell>
-                  )}
+                  <TableCell>
+                    <PersonStatusSelect person={person} />
+                  </TableCell>
                   <TableCell className="text-slate-600 dark:text-zinc-400 text-sm">
                     {person.email || person.phone || "—"}
-                  </TableCell>
-                  <TableCell>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
                   </TableCell>
                 </TableRow>
               ))
@@ -840,7 +818,6 @@ export function WorkersView() {
                 people={attenders}
                 search={attenderSearch}
                 onSearchChange={setAttenderSearch}
-                showNewComer
                 emptyMessage="No attenders found"
               />
             </CardContent>

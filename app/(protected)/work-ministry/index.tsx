@@ -37,6 +37,12 @@ import {
 import { usePeople } from "@/lib/people";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
 import type { WorkMinistry } from "@/lib/supabase/work-ministries";
+import {
+  countSigned,
+  getMinistrySigningStatus,
+  MINISTRY_SIGNING_COLORS,
+  MINISTRY_SIGNING_LABELS,
+} from "@/lib/ministry-signing";
 import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
 import { cn } from "@/lib/utils";
 import { AddWorkMinistryDialog } from "./_components/add-work-ministry-dialog";
@@ -80,7 +86,7 @@ export function MinistriesView() {
   const active = Boolean(search || teamFilter !== "all" || quick !== "all");
   const quickFilters = [
     { key: "all", label: "All Ministries", icon: Users },
-    { key: "members", label: "With Members", icon: Users },
+    { key: "members", label: "With People", icon: Users },
     { key: "missing", label: "Head Missing", icon: UserRound },
   ] as const;
   function reset() {
@@ -297,6 +303,7 @@ export function MinistriesView() {
             const members = workMinistryMembers.filter(
               m => m.ministryId === group.id,
             );
+            const totals = countSigned(members);
             const teamCount = workMinistryTeams.filter(
               team => team.ministryId === group.id,
             ).length;
@@ -345,8 +352,8 @@ export function MinistriesView() {
                 <div className="flex flex-wrap gap-x-4 gap-y-2 border-t py-4 text-sm text-muted-foreground">
                   <span className="flex items-center gap-2">
                     <Users className="size-4 shrink-0" />
-                    {members.length}{" "}
-                    {members.length === 1 ? "member" : "members"}
+                    {totals.signed} signed · {totals.volunteers}{" "}
+                    {totals.volunteers === 1 ? "volunteer" : "volunteers"}
                   </span>
                   <span className="flex min-w-0 items-start gap-2">
                     <Settings2 className="size-4 shrink-0" />
@@ -361,6 +368,7 @@ export function MinistriesView() {
                       const name =
                         people.find(p => p.id === member.personId)?.name ??
                         "Unknown person";
+                      const status = getMinistrySigningStatus(member);
                       return (
                         <div
                           key={member.id}
@@ -372,19 +380,26 @@ export function MinistriesView() {
                           >
                             {name.charAt(0)}
                           </span>
-                          <span className="min-w-0 flex-1 truncate">
-                            {name}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {member.teamId || member.serviceRole
+                                ? formatMinistryAssignmentLabel({
+                                    ...member,
+                                    team: workMinistryTeams.find(
+                                      team => team.id === member.teamId,
+                                    ),
+                                  })
+                                : "No team assigned"}
+                            </span>
                           </span>
                           <Badge
-                            variant="outline"
-                            className="max-w-[50%] whitespace-normal break-words text-xs"
+                            className={cn(
+                              "shrink-0 text-xs",
+                              MINISTRY_SIGNING_COLORS[status],
+                            )}
                           >
-                            {formatMinistryAssignmentLabel({
-                              ...member,
-                              team: workMinistryTeams.find(
-                                team => team.id === member.teamId,
-                              ),
-                            })}
+                            {MINISTRY_SIGNING_LABELS[status]}
                           </Badge>
                         </div>
                       );
@@ -412,7 +427,7 @@ export function MinistriesView() {
               <TableRow>
                 <TableHead>Ministry</TableHead>
                 <TableHead>Ministry Head</TableHead>
-                <TableHead>Members</TableHead>
+                <TableHead>People</TableHead>
                 <TableHead>Teams</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -438,10 +453,14 @@ export function MinistriesView() {
                       : "Not assigned"}
                   </TableCell>
                   <TableCell>
-                    {
-                      workMinistryMembers.filter(m => m.ministryId === group.id)
-                        .length
-                    }
+                    {(() => {
+                      const totals = countSigned(
+                        workMinistryMembers.filter(
+                          m => m.ministryId === group.id,
+                        ),
+                      );
+                      return `${totals.signed} signed · ${totals.volunteers} volunteers`;
+                    })()}
                   </TableCell>
                   <TableCell className="min-w-40 max-w-xs break-words">
                     {

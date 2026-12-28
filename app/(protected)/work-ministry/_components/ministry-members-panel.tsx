@@ -12,7 +12,6 @@ import {
   X,
 } from "lucide-react";
 import { PersonSelect } from "@/components/person-select";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,6 +19,7 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +32,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useReturnFocus } from "../_lib/use-return-focus";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
+import { getMembershipDisplayLabel } from "@/lib/membership-path";
+import {
+  countSigned,
+  createSigning,
+  formatSigningDate,
+  getSigningOptions,
+  isSignedMinistryMember,
+} from "@/lib/ministry-signing";
 import { usePeople } from "@/lib/people";
 import type {
   WorkMinistry,
@@ -39,7 +47,9 @@ import type {
 } from "@/lib/supabase/work-ministries";
 import { isConfiguredMinistryAssignment } from "@/lib/work-ministry-assignment";
 import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
+import { useSigningActions } from "../_lib/use-signing-actions";
 import { MinistryAssignmentFields } from "./ministry-assignment-fields";
+import { MinistrySigningMenu } from "./ministry-signing-menu";
 
 const softAccent =
   "bg-[var(--accent-color-soft)] text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]";
@@ -192,6 +202,8 @@ export function MinistryMembersPanel({
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<WorkMinistryMember | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const applySigning = useSigningActions();
   const unassigned = members.filter(member => !member.team);
   const currentFilter =
     filter === "unassigned" || teams.some(team => team.id === filter)
@@ -213,26 +225,37 @@ export function MinistryMembersPanel({
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
   );
-  const sections = [
-    ...teams.map(team => ({
-      id: team.id,
-      name: team.name,
-      members: filtered.filter(member => member.teamId === team.id),
-    })),
-    ...(unassigned.length
-      ? [
-          {
-            id: "unassigned",
-            name: "Unassigned to team",
-            members: filtered.filter(member => !member.team),
-          },
-        ]
-      : []),
-  ].filter(section => currentFilter === "all" || section.id === currentFilter);
-  const visibleCount = sections.reduce(
-    (count, section) => count + section.members.length,
-    0,
+  const visible = filtered.filter(
+    member =>
+      currentFilter === "all" ||
+      (currentFilter === "unassigned"
+        ? !member.team
+        : member.teamId === currentFilter),
   );
+  const signedMembers = visible.filter(member =>
+    isSignedMinistryMember(member),
+  );
+  const volunteers = visible.filter(member => !isSignedMinistryMember(member));
+  const selectedVolunteers = volunteers.filter(member =>
+    selected.includes(member.id),
+  );
+  const totals = countSigned(members);
+  const sections = [
+    {
+      id: "signed",
+      title: "Ministry Members",
+      hint: "Signed and current",
+      empty: "No signed members here yet.",
+      members: signedMembers,
+    },
+    {
+      id: "volunteers",
+      title: "Volunteers",
+      hint: "Serving, not signed",
+      empty: "Everyone here has signed.",
+      members: volunteers,
+    },
+  ];
   const valid =
     available.some(person => person.id === personId) &&
     isConfiguredMinistryAssignment(
@@ -249,6 +272,17 @@ export function MinistryMembersPanel({
       : !workMinistryTeamRoles.some(option =>
           teams.some(team => team.id === option.teamId),
         ));
+  async function signSelected(until: string) {
+    const count = selectedVolunteers.length;
+    if (
+      await applySigning(
+        selectedVolunteers,
+        createSigning(until),
+        `${count} ${count === 1 ? "person" : "people"} signed until ${formatSigningDate(until)}`,
+      )
+    )
+      setSelected([]);
+  }
   async function add(event: React.FormEvent) {
     event.preventDefault();
     if (!valid || isSaving) return;
@@ -294,7 +328,8 @@ export function MinistryMembersPanel({
                   value: head?.name ?? "Not assigned",
                   icon: UserRound,
                 },
-                { label: "Members", value: members.length, icon: Users },
+                { label: "Signed members", value: totals.signed, icon: Users },
+                { label: "Volunteers", value: totals.volunteers, icon: Users },
                 { label: "Teams", value: teams.length, icon: Layers },
               ].map(item => (
                 <div key={item.label} className="grid grid-cols-2 gap-3 py-2.5">
@@ -316,10 +351,10 @@ export function MinistryMembersPanel({
               >
                 <UserPlus className="size-5" />
               </span>
-              Add New Member
+              Add to Ministry
             </h2>
             <CardDescription>
-              Assign a person to a team and their service role.
+              New people are listed as volunteers until you mark them as signed.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -388,13 +423,13 @@ export function MinistryMembersPanel({
         <CardHeader className="gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">
-              Current Members ({members.length})
+              Ministry List ({members.length})
             </h2>
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                aria-label="Search members"
-                placeholder="Search members…"
+                aria-label="Search ministry list"
+                placeholder="Search names…"
                 className="pl-9"
                 value={search}
                 onChange={event => setSearch(event.target.value)}
@@ -404,7 +439,7 @@ export function MinistryMembersPanel({
           <div
             className="flex flex-wrap gap-2"
             role="group"
-            aria-label="Filter members by team"
+            aria-label="Filter by team"
           >
             {filters.map(item => (
               <Button
@@ -424,71 +459,145 @@ export function MinistryMembersPanel({
           </div>
         </CardHeader>
         <CardContent className="space-y-5">
-          {visibleCount === 0 && (
+          {visible.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               {search || currentFilter !== "all"
-                ? "No members match your search or selected team."
-                : "No members have been assigned yet."}
+                ? "No one matches your search or selected team."
+                : "No one has been assigned yet."}
             </p>
-          )}
-          {sections.map(section => (
-            <section key={section.id}>
-              <h3
-                className={`rounded-lg px-3 py-2 text-sm font-medium ${softAccent}`}
-              >
-                {section.name} ({section.members.length})
-              </h3>
-              <ul className="divide-y">
-                {section.members.map(member => (
-                  <li
-                    key={member.id}
-                    className="flex flex-wrap items-center gap-3 py-3"
+          ) : (
+            sections.map(section => {
+              const selectable = section.id === "volunteers";
+              return (
+                <section key={section.id} aria-label={section.title}>
+                  <div
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2 ${softAccent}`}
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-sm text-background">
-                      {member.person?.name?.charAt(0) ?? "?"}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words text-sm font-medium">
-                        {member.person?.name ?? "Unknown person"}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {member.person?.householdName}
-                      </p>
-                    </div>
-                    <div className="flex max-w-full items-center gap-1">
-                      <Badge
-                        variant="secondary"
-                        className="max-w-48 break-words whitespace-normal text-xs"
-                      >
-                        {formatMinistryAssignmentLabel(member)}
-                      </Badge>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Edit assignment for ${member.person?.name ?? "member"}`}
-                        disabled={isSaving}
-                        onClick={() => setEditing(member)}
-                      >
-                        <Pencil />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive"
-                        aria-label={`Remove ${member.person?.name ?? "member"} from ministry`}
-                        disabled={isSaving}
-                        onClick={() =>
-                          void removeWorkMinistryMemberById(member.id)
+                    {selectable && section.members.length > 0 && (
+                      <Checkbox
+                        aria-label="Select all volunteers"
+                        checked={
+                          selectedVolunteers.length === volunteers.length
+                            ? true
+                            : selectedVolunteers.length > 0
+                              ? "indeterminate"
+                              : false
                         }
-                      >
-                        <X />
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+                        disabled={isSaving}
+                        onCheckedChange={checked =>
+                          setSelected(
+                            checked === true ? volunteers.map(m => m.id) : [],
+                          )
+                        }
+                      />
+                    )}
+                    <h3 className="text-sm font-medium">
+                      {section.title} ({section.members.length})
+                      <span className="ml-2 text-xs font-normal opacity-80">
+                        {section.hint}
+                      </span>
+                    </h3>
+                    {selectable && selectedVolunteers.length > 0 && (
+                      <div className="ml-auto flex flex-wrap gap-2">
+                        {getSigningOptions().map((until, index) => (
+                          <Button
+                            key={until}
+                            size="sm"
+                            variant={index === 0 ? "accent" : "outline"}
+                            className={index === 0 ? "" : "text-foreground"}
+                            disabled={isSaving}
+                            onClick={() => void signSelected(until)}
+                          >
+                            Sign {selectedVolunteers.length} until{" "}
+                            {formatSigningDate(until)}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {section.members.length === 0 && (
+                    <p className="px-3 py-4 text-sm text-muted-foreground">
+                      {section.empty}
+                    </p>
+                  )}
+                  <ul className="divide-y">
+                    {section.members.map(member => {
+                      const name = member.person?.name ?? "Unknown person";
+                      return (
+                        <li
+                          key={member.id}
+                          className="flex flex-wrap items-center gap-3 px-3 py-3"
+                        >
+                          {selectable && (
+                            <Checkbox
+                              aria-label={`Select ${name}`}
+                              checked={selected.includes(member.id)}
+                              disabled={isSaving}
+                              onCheckedChange={checked =>
+                                setSelected(current =>
+                                  checked === true
+                                    ? [...current, member.id]
+                                    : current.filter(id => id !== member.id),
+                                )
+                              }
+                            />
+                          )}
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-foreground text-sm text-background">
+                            {member.person?.name?.charAt(0) ?? "?"}
+                          </span>
+                          <div className="min-w-32 flex-1">
+                            <p className="break-words text-sm font-medium">
+                              {name}
+                            </p>
+                            <p className="break-words text-xs text-muted-foreground">
+                              {[
+                                member.person &&
+                                  getMembershipDisplayLabel(
+                                    member.person.membershipType,
+                                  ),
+                                member.team || member.serviceRole
+                                  ? formatMinistryAssignmentLabel(member)
+                                  : "No team assigned",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          </div>
+                          <div className="flex max-w-full items-center gap-1">
+                            <MinistrySigningMenu
+                              member={member}
+                              personName={name}
+                            />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Edit assignment for ${name}`}
+                              disabled={isSaving}
+                              onClick={() => setEditing(member)}
+                            >
+                              <Pencil />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-destructive"
+                              aria-label={`Remove ${name} from ministry`}
+                              disabled={isSaving}
+                              onClick={() =>
+                                void removeWorkMinistryMemberById(member.id)
+                              }
+                            >
+                              <X />
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })
+          )}
         </CardContent>
       </Card>
       {editing && (

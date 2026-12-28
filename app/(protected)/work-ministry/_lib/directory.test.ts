@@ -40,7 +40,7 @@ describe("ministry directory", () => {
   });
   it("lists the contents that block deleting a ministry", () => {
     expect(ministries.map(m => getMinistryContents(m, members, teams))).toEqual(
-      [["2 members", "1 team"], ["a ministry head", "1 member"], []],
+      [["2 people", "1 team"], ["a ministry head", "1 person"], []],
     );
   });
   it("combines case-insensitive description search, team and quick filters", () => {

@@ -27,7 +27,7 @@ export function getMinistryContents(
   const contents: string[] = [];
   if (ministry.headPersonId) contents.push("a ministry head");
   if (memberCount)
-    contents.push(`${memberCount} ${memberCount === 1 ? "member" : "members"}`);
+    contents.push(`${memberCount} ${memberCount === 1 ? "person" : "people"}`);
   if (teamCount)
     contents.push(`${teamCount} ${teamCount === 1 ? "team" : "teams"}`);
   return contents;

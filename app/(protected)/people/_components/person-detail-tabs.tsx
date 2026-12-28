@@ -23,6 +23,11 @@ import type {
   WorkMinistryMember,
   WorkMinistryTeam,
 } from "@/lib/supabase/work-ministries";
+import {
+  getMinistrySigningStatus,
+  MINISTRY_SIGNING_COLORS,
+  MINISTRY_SIGNING_LABELS,
+} from "@/lib/ministry-signing";
 import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
 import { EmptyState, panelCard, SectionHeader } from "./person-detail-ui";
 import { PersonAttendanceSection } from "./person-attendance-section";
@@ -287,9 +292,25 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
                         </p>
                       )}
                     </div>
-                    <Badge variant="secondary" className="rounded-lg shrink-0">
-                      {formatMinistryAssignmentLabel(assignment)}
-                    </Badge>
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                      <Badge variant="secondary" className="rounded-lg">
+                        {formatMinistryAssignmentLabel(assignment)}
+                      </Badge>
+                      <Badge
+                        className={cn(
+                          "rounded-lg",
+                          MINISTRY_SIGNING_COLORS[
+                            getMinistrySigningStatus(assignment)
+                          ],
+                        )}
+                      >
+                        {
+                          MINISTRY_SIGNING_LABELS[
+                            getMinistrySigningStatus(assignment)
+                          ]
+                        }
+                      </Badge>
+                    </div>
                   </div>
                 ))}
               </div>

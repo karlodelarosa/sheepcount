@@ -154,6 +154,7 @@ type PeopleContextValue = {
   updatePerson: (
     id: string,
     input: UpdatePersonInput,
+    options?: { quiet?: boolean },
   ) => Promise<Person | null>;
   deletePerson: (id: string) => Promise<boolean>;
   promoteAlongPath: (id: string) => Promise<Person | null>;
@@ -287,7 +288,11 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updatePerson = useCallback(
-    async (id: string, input: UpdatePersonInput): Promise<Person | null> => {
+    async (
+      id: string,
+      input: UpdatePersonInput,
+      options?: { quiet?: boolean },
+    ): Promise<Person | null> => {
       let orgId = organizationId;
       if (!orgId) {
         const membership = await refreshSession();
@@ -346,9 +351,11 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
       try {
         const person = await updatePersonDb(supabase, orgId, id, payload);
         await refreshPeople();
-        toast.success("Changes saved", {
-          description: `${person.name}'s profile was updated.`,
-        });
+        if (!options?.quiet) {
+          toast.success("Changes saved", {
+            description: `${person.name}'s profile was updated.`,
+          });
+        }
         return person;
       } catch (error) {
         toast.error("Failed to save changes", {

@@ -1,5 +1,6 @@
 "use client";
 
+import type { MinistrySigning } from "@/lib/ministry-signing";
 import {
   createContext,
   useCallback,
@@ -70,6 +71,7 @@ import {
   removeWorkMinistryMember,
   removeWorkMinistryTeamRole,
   updateWorkMinistry,
+  updateMinistrySigning,
   updateWorkMinistryMember,
   updateWorkMinistryTeam,
   updateWorkMinistryTeamRole,
@@ -129,6 +131,9 @@ type GroupsMinistryContextValue = {
       serviceRole?: string;
     },
   ) => Promise<WorkMinistryMember | null>;
+  saveMinistrySigning: (
+    entries: { membershipIds: string[]; signing: MinistrySigning }[],
+  ) => Promise<boolean>;
   removeWorkMinistryMemberById: (membershipId: string) => Promise<boolean>;
   addWorkMinistry: (
     input: CreateWorkMinistryInput,
@@ -513,6 +518,32 @@ export function GroupsMinistryProvider({
         });
         return null;
       } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshGroupsMinistry, supabase],
+  );
+
+  const saveMinistrySigning = useCallback(
+    async (
+      entries: { membershipIds: string[]; signing: MinistrySigning }[],
+    ): Promise<boolean> => {
+      setIsSaving(true);
+      try {
+        await Promise.all(
+          entries.map(({ membershipIds, signing }) =>
+            updateMinistrySigning(supabase, membershipIds, signing),
+          ),
+        );
+        return true;
+      } catch (error) {
+        toast.error("Failed to update signing", {
+          description: getErrorMessage(error),
+        });
+        return false;
+      } finally {
+        // Part of a group may have saved, so always show what is stored.
+        await refreshGroupsMinistry();
         setIsSaving(false);
       }
     },
@@ -1043,6 +1074,9 @@ export function GroupsMinistryProvider({
           role: "Department Head",
           serviceRole: "",
           assignedDate: "",
+          memberUntil: null,
+          signedOn: null,
+          notRenewed: false,
           ministry,
           team: undefined,
         }));
@@ -1100,6 +1134,7 @@ export function GroupsMinistryProvider({
         getLifeGroupSessions,
         assignWorkMinistryMember,
         updateWorkMinistryMemberById,
+        saveMinistrySigning,
         removeWorkMinistryMemberById,
         addWorkMinistry,
         updateWorkMinistryById,

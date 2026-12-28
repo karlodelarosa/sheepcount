@@ -154,7 +154,7 @@ export function MinistryDetailPage({
         <TabsList aria-label="Ministry details">
           <TabsTrigger value="members">
             <Users />
-            Members<Badge variant="secondary">{memberCount}</Badge>
+            People<Badge variant="secondary">{memberCount}</Badge>
           </TabsTrigger>
           <TabsTrigger value="teams">
             <Layers />
