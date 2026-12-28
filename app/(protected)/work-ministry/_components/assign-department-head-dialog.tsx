@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { PersonSelect } from "@/components/person-select";
 import { usePeople } from "@/lib/people";
+import { useReturnFocus } from "../_lib/use-return-focus";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
 import { useLeadership } from "@/lib/leadership";
 
@@ -32,6 +33,7 @@ export function AssignDepartmentHeadDialog({
   ministryName,
   currentHeadPersonId,
 }: AssignDepartmentHeadDialogProps) {
+  const returnFocus = useReturnFocus();
   const { people } = usePeople();
   const { assignWorkMinistryHead, isSaving } = useGroupsMinistry();
   const { refreshLeadership } = useLeadership();
@@ -62,20 +64,30 @@ export function AssignDepartmentHeadDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] border-slate-200/60 dark:border-zinc-700/60">
+    <Dialog
+      open={open}
+      onOpenChange={value => {
+        if (!isSaving) onOpenChange(value);
+      }}
+    >
+      <DialogContent
+        onCloseAutoFocus={returnFocus}
+        className="sm:max-w-[500px] border-slate-200/60 dark:border-zinc-700/60"
+      >
         <DialogHeader>
-          <DialogTitle>Department Head</DialogTitle>
+          <DialogTitle>Ministry Head</DialogTitle>
           <DialogDescription>
-            Assign who leads {ministryName} on the Leadership org chart. Team
-            Leads are assigned per team on the members list.
+            Choose who leads {ministryName}. Set team heads in the Teams tab.
+            Selecting a head does not add them as a ministry member.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="space-y-2">
-            <Label>Department head</Label>
+            <Label htmlFor="ministry-head-person">Ministry head</Label>
             <PersonSelect
+              id="ministry-head-person"
               people={people}
+              disabled={isSaving}
               value={headPersonId}
               onValueChange={setHeadPersonId}
               placeholder="Choose a person"
@@ -108,7 +120,7 @@ export function AssignDepartmentHeadDialog({
             type="button"
             onClick={() => void handleSave()}
             disabled={!headPersonId || !headChanged || isSaving}
-            className="rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-purple-600 dark:hover:bg-purple-700"
+            variant="accent"
           >
             {isSaving ? (
               <>

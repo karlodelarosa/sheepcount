@@ -26,6 +26,14 @@ import {
   type UpdateCellGroupInput,
 } from "@/lib/supabase/cell-groups";
 import {
+  fetchCellGroupLeadershipRoster,
+  searchCellGroupLeaderCandidates,
+  setCellGroupLeaderApprovals,
+  type CellGroupLeaderApprovalResult,
+  type CellGroupLeaderCandidate,
+  type CellGroupLeadershipRosterEntry,
+} from "@/lib/supabase/cell-group-leaders";
+import {
   fetchCellGroupSessions,
   recordCellGroupAttendance,
   type CellGroupSession,
@@ -64,6 +72,9 @@ import {
   updateWorkMinistry,
   updateWorkMinistryMember,
   updateWorkMinistryTeam,
+  updateWorkMinistryTeamRole,
+  type UpdateWorkMinistryInput,
+  type UpdateWorkMinistryTeamRoleInput,
   type CreateWorkMinistryInput,
   type CreateWorkMinistryTeamInput,
   type WorkMinistry,
@@ -83,6 +94,7 @@ type GroupsMinistryContextValue = {
   cellGroups: CellGroup[];
   cellGroupMembers: CellGroupMember[];
   cellGroupSessions: CellGroupSession[];
+  cellGroupLeaders: CellGroupLeadershipRosterEntry[];
   hydrated: boolean;
   isSaving: boolean;
   refreshGroupsMinistry: () => Promise<void>;
@@ -121,6 +133,14 @@ type GroupsMinistryContextValue = {
   addWorkMinistry: (
     input: CreateWorkMinistryInput,
   ) => Promise<WorkMinistry | null>;
+  updateWorkMinistryById: (
+    ministryId: string,
+    input: UpdateWorkMinistryInput,
+  ) => Promise<WorkMinistry | null>;
+  updateTeamRoleOption: (
+    roleId: string,
+    input: UpdateWorkMinistryTeamRoleInput,
+  ) => Promise<WorkMinistryTeamRole | null>;
   assignWorkMinistryHead: (
     ministryId: string,
     personId: string | null,
@@ -138,6 +158,7 @@ type GroupsMinistryContextValue = {
   addTeamRoleOption: (
     teamId: string,
     name: string,
+    description?: string,
   ) => Promise<WorkMinistryTeamRole | null>;
   removeTeamRoleOption: (roleId: string) => Promise<boolean>;
   getMinistryTeams: (ministryId: string) => WorkMinistryTeam[];
@@ -156,6 +177,15 @@ type GroupsMinistryContextValue = {
     cellGroupId: string,
     leaderPersonId: string,
   ) => Promise<CellGroup | null>;
+  assignCellGroupLeaders: (
+    personIds: string[],
+  ) => Promise<CellGroupLeaderApprovalResult[]>;
+  revokeCellGroupLeader: (
+    personId: string,
+  ) => Promise<CellGroupLeaderApprovalResult[]>;
+  searchCellGroupLeaderCandidates: (
+    query: string,
+  ) => Promise<CellGroupLeaderCandidate[]>;
   removeCellGroupMemberById: (membershipId: string) => Promise<boolean>;
   recordCellGroupAttendance: (
     input: RecordCellGroupAttendanceInput,
@@ -217,6 +247,9 @@ export function GroupsMinistryProvider({
   const [cellGroupSessions, setCellGroupSessions] = useState<
     CellGroupSession[]
   >([]);
+  const [cellGroupLeaders, setCellGroupLeaders] = useState<
+    CellGroupLeadershipRosterEntry[]
+  >([]);
   const [hydrated, setHydrated] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -232,6 +265,7 @@ export function GroupsMinistryProvider({
       setCellGroups([]);
       setCellGroupMembers([]);
       setCellGroupSessions([]);
+      setCellGroupLeaders([]);
       setHydrated(!tenantLoading);
       return;
     }
@@ -248,6 +282,7 @@ export function GroupsMinistryProvider({
         cells,
         cellMembers,
         cellSessions,
+        cellLeaders,
       ] = await Promise.all([
         fetchLifeGroups(supabase, organizationId),
         fetchLifeGroupMembers(supabase, organizationId),
@@ -259,6 +294,9 @@ export function GroupsMinistryProvider({
         fetchCellGroups(supabase, organizationId),
         fetchCellGroupMembers(supabase, organizationId),
         fetchCellGroupSessions(supabase, organizationId),
+        tenant?.profile.role === "admin"
+          ? fetchCellGroupLeadershipRoster(supabase, organizationId)
+          : Promise.resolve([]),
       ]);
 
       setLifeGroups(groups);
@@ -271,6 +309,7 @@ export function GroupsMinistryProvider({
       setCellGroups(cells);
       setCellGroupMembers(cellMembers);
       setCellGroupSessions(cellSessions);
+      setCellGroupLeaders(cellLeaders);
     } catch (error) {
       toast.error("Failed to load groups and ministries", {
         description: getErrorMessage(error),
@@ -278,7 +317,7 @@ export function GroupsMinistryProvider({
     } finally {
       setHydrated(true);
     }
-  }, [organizationId, supabase, tenantLoading]);
+  }, [organizationId, supabase, tenant?.profile.role, tenantLoading]);
 
   useEffect(() => {
     if (tenantLoading) return;
@@ -505,6 +544,52 @@ export function GroupsMinistryProvider({
     [organizationId, refreshGroupsMinistry, supabase],
   );
 
+  const updateWorkMinistryById = useCallback(
+    async (
+      ministryId: string,
+      input: UpdateWorkMinistryInput,
+    ): Promise<WorkMinistry | null> => {
+      setIsSaving(true);
+      try {
+        const ministry = await updateWorkMinistry(supabase, ministryId, input);
+        await refreshGroupsMinistry();
+        toast.success("Ministry updated");
+        return ministry;
+      } catch (error) {
+        toast.error("Failed to update ministry", {
+          description: getErrorMessage(error),
+        });
+        return null;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshGroupsMinistry, supabase],
+  );
+
+  const updateTeamRoleOption = useCallback(
+    async (
+      roleId: string,
+      input: UpdateWorkMinistryTeamRoleInput,
+    ): Promise<WorkMinistryTeamRole | null> => {
+      setIsSaving(true);
+      try {
+        const role = await updateWorkMinistryTeamRole(supabase, roleId, input);
+        await refreshGroupsMinistry();
+        toast.success("Role updated");
+        return role;
+      } catch (error) {
+        toast.error("Failed to update role", {
+          description: getErrorMessage(error),
+        });
+        return null;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [refreshGroupsMinistry, supabase],
+  );
+
   const assignWorkMinistryHead = useCallback(
     async (
       ministryId: string,
@@ -517,11 +602,11 @@ export function GroupsMinistryProvider({
         });
         await refreshGroupsMinistry();
         toast.success(
-          personId ? "Department head assigned" : "Department head cleared",
+          personId ? "Ministry head assigned" : "Ministry head cleared",
         );
         return ministry;
       } catch (error) {
-        toast.error("Failed to assign department head", {
+        toast.error("Failed to assign ministry head", {
           description: getErrorMessage(error),
         });
         return null;
@@ -622,10 +707,17 @@ export function GroupsMinistryProvider({
     async (
       teamId: string,
       name: string,
+      description = "",
     ): Promise<WorkMinistryTeamRole | null> => {
       setIsSaving(true);
       try {
-        const role = await addWorkMinistryTeamRole(supabase, teamId, name);
+        const role = await addWorkMinistryTeamRole(
+          supabase,
+          teamId,
+          name,
+          0,
+          description,
+        );
         await refreshGroupsMinistry();
         return role;
       } catch (error) {
@@ -807,6 +899,76 @@ export function GroupsMinistryProvider({
     [organizationId, refreshGroupsMinistry, supabase],
   );
 
+  const assignCellGroupLeaders = useCallback(
+    async (personIds: string[]): Promise<CellGroupLeaderApprovalResult[]> => {
+      if (!organizationId) return [];
+      setIsSaving(true);
+      try {
+        const results = await setCellGroupLeaderApprovals(
+          supabase,
+          organizationId,
+          personIds,
+          true,
+        );
+        await refreshGroupsMinistry();
+        const succeeded = results.filter(result => result.ok).length;
+        if (succeeded)
+          toast.success(
+            `${succeeded} leader${succeeded === 1 ? "" : "s"} assigned`,
+          );
+        return results;
+      } catch (error) {
+        toast.error("Failed to assign leaders", {
+          description: getErrorMessage(error),
+        });
+        return [];
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [organizationId, refreshGroupsMinistry, supabase],
+  );
+
+  const revokeCellGroupLeader = useCallback(
+    async (personId: string): Promise<CellGroupLeaderApprovalResult[]> => {
+      if (!organizationId) return [];
+      setIsSaving(true);
+      try {
+        const results = await setCellGroupLeaderApprovals(
+          supabase,
+          organizationId,
+          [personId],
+          false,
+        );
+        if (results[0]?.ok) {
+          await refreshGroupsMinistry();
+          toast.success("Cell group leader status removed");
+        } else if (results[0]?.message) {
+          toast.error("Could not remove leader status", {
+            description: results[0].message,
+          });
+        }
+        return results;
+      } catch (error) {
+        toast.error("Could not remove leader status", {
+          description: getErrorMessage(error),
+        });
+        return [];
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [organizationId, refreshGroupsMinistry, supabase],
+  );
+
+  const searchCellGroupLeaders = useCallback(
+    async (query: string) => {
+      if (!organizationId) return [];
+      return searchCellGroupLeaderCandidates(supabase, organizationId, query);
+    },
+    [organizationId, supabase],
+  );
+
   const removeCellGroupMemberById = useCallback(
     async (membershipId: string): Promise<boolean> => {
       setIsSaving(true);
@@ -926,6 +1088,7 @@ export function GroupsMinistryProvider({
         cellGroups,
         cellGroupMembers,
         cellGroupSessions,
+        cellGroupLeaders,
         hydrated,
         isSaving,
         refreshGroupsMinistry,
@@ -939,6 +1102,8 @@ export function GroupsMinistryProvider({
         updateWorkMinistryMemberById,
         removeWorkMinistryMemberById,
         addWorkMinistry,
+        updateWorkMinistryById,
+        updateTeamRoleOption,
         assignWorkMinistryHead,
         removeWorkMinistryById,
         addWorkMinistryTeam,
@@ -952,6 +1117,9 @@ export function GroupsMinistryProvider({
         updateCellGroupById,
         assignCellGroupMember,
         assignCellGroupLeader,
+        assignCellGroupLeaders,
+        revokeCellGroupLeader,
+        searchCellGroupLeaderCandidates: searchCellGroupLeaders,
         removeCellGroupMemberById,
         recordCellGroupAttendance: recordCellGroupAttendanceHandler,
         getPersonMinistries,

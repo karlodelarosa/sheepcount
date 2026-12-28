@@ -31,8 +31,7 @@ export function YearSelector({
   const sortedYears = [...availableYears].sort((a, b) => b - a);
   const currentIndex = sortedYears.indexOf(selectedYear);
   const canGoNewer = currentIndex > 0;
-  const canGoOlder =
-    currentIndex >= 0 && currentIndex < sortedYears.length - 1;
+  const canGoOlder = currentIndex >= 0 && currentIndex < sortedYears.length - 1;
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
@@ -54,8 +53,9 @@ export function YearSelector({
           onValueChange={value => onYearChange(Number(value))}
         >
           <SelectTrigger
+            aria-label="Planning year"
             className={cn(
-              "w-[120px] border-0 shadow-none focus:ring-0 gap-2 font-semibold",
+              "w-[180px] border-0 shadow-none focus:ring-0 gap-2 font-semibold",
             )}
           >
             <CalendarDays className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -65,7 +65,11 @@ export function YearSelector({
             {sortedYears.map(year => (
               <SelectItem key={year} value={String(year)}>
                 {year}
-                {year === currentYear ? " (current)" : ""}
+                {year === currentYear
+                  ? " (current)"
+                  : year === currentYear + 1
+                    ? " (next year)"
+                    : ""}
               </SelectItem>
             ))}
           </SelectContent>
@@ -85,7 +89,11 @@ export function YearSelector({
       </div>
 
       {isAdmin && !hasGoalForYear && (
-        <Button className="gap-2 shadow-sm" onClick={onSetupYear}>
+        <Button
+          variant="accent"
+          className="gap-2 rounded-xl shadow-sm"
+          onClick={onSetupYear}
+        >
           <Plus className="w-4 h-4" />
           Set up {selectedYear}
         </Button>

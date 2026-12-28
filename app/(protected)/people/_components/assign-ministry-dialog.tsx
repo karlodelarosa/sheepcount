@@ -1,6 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { Award } from "lucide-react";
+import { useReturnFocus } from "@/app/(protected)/work-ministry/_lib/use-return-focus";
+import { MinistryAssignmentFields } from "@/app/(protected)/work-ministry/_components/ministry-assignment-fields";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,9 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -18,19 +21,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Award } from "lucide-react";
 import type {
   WorkMinistry,
+  WorkMinistryMember,
   WorkMinistryTeam,
   WorkMinistryTeamRole,
 } from "@/lib/supabase/work-ministries";
-
-const LEADERSHIP_ROLES = [
-  "Team Lead",
-  "Coordinator",
-  "Member",
-  "Assistant",
-] as const;
+import { isConfiguredMinistryAssignment } from "@/lib/work-ministry-assignment";
 
 interface AssignMinistryDialogProps {
   open: boolean;
@@ -43,8 +40,8 @@ interface AssignMinistryDialogProps {
   onAssign: (
     ministryId: string,
     role: string,
-    options?: { teamId?: string | null; serviceRole?: string },
-  ) => void;
+    options: { teamId: string; serviceRole: string },
+  ) => Promise<WorkMinistryMember | null>;
 }
 
 export function AssignMinistryDialog({
@@ -57,179 +54,150 @@ export function AssignMinistryDialog({
   assignedMinistryIds,
   onAssign,
 }: AssignMinistryDialogProps) {
+  const returnFocus = useReturnFocus();
   const [ministryId, setMinistryId] = useState("");
   const [teamId, setTeamId] = useState("");
   const [serviceRole, setServiceRole] = useState("");
-  const [role, setRole] = useState("");
-
-  const availableMinistries = ministries.filter(
-    m => !assignedMinistryIds.includes(m.id),
+  const [role, setRole] = useState("Member");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const available = ministries.filter(
+    ministry => !assignedMinistryIds.includes(ministry.id),
   );
-
-  const ministryTeams = useMemo(
-    () => teams.filter(team => team.ministryId === ministryId),
-    [teams, ministryId],
-  );
-
-  const hasTeams = ministryTeams.length > 0;
-
-  const roleOptions = useMemo(
-    () => teamRoles.filter(r => r.teamId === teamId),
-    [teamRoles, teamId],
-  );
-
-  const canSubmit =
+  const ministryTeams = teams.filter(team => team.ministryId === ministryId);
+  const valid =
+    available.some(ministry => ministry.id === ministryId) &&
+    isConfiguredMinistryAssignment(
+      ministryId,
+      teamId,
+      serviceRole,
+      ministryTeams,
+      teamRoles,
+    );
+  const needsSetup =
     ministryId &&
-    role &&
-    (!hasTeams || (teamId && serviceRole));
+    (!ministryTeams.length ||
+      (teamId && !teamRoles.some(option => option.teamId === teamId)) ||
+      !teamRoles.some(option =>
+        ministryTeams.some(team => team.id === option.teamId),
+      ));
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!canSubmit) return;
-    onAssign(ministryId, role, {
-      teamId: hasTeams ? teamId : null,
-      serviceRole: hasTeams ? serviceRole : "",
-    });
-    setMinistryId("");
-    setTeamId("");
-    setServiceRole("");
-    setRole("");
-    onOpenChange(false);
-  };
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!valid || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      if (await onAssign(ministryId, role, { teamId, serviceRole })) {
+        setMinistryId("");
+        setTeamId("");
+        setServiceRole("");
+        setRole("Member");
+        onOpenChange(false);
+      } else setError("Unable to assign this person. Please try again.");
+    } catch {
+      setError("Unable to assign this person. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] rounded-2xl border-slate-200/60 dark:border-zinc-700/60">
+    <Dialog
+      open={open}
+      onOpenChange={value => {
+        if (!saving) onOpenChange(value);
+      }}
+    >
+      <DialogContent
+        onCloseAutoFocus={returnFocus}
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Award className="w-5 h-5" />
+            <Award className="size-5" />
             Assign to Ministry
           </DialogTitle>
           <DialogDescription>
-            Assign {personName} to a work ministry
+            Assign {personName} to a team and a configured service role.
           </DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-2">
-            <Label>Ministry</Label>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="assign-ministry">Ministry</Label>
             <Select
-              value={ministryId}
+              value={
+                available.some(ministry => ministry.id === ministryId)
+                  ? ministryId
+                  : ""
+              }
               onValueChange={value => {
                 setMinistryId(value);
                 setTeamId("");
                 setServiceRole("");
+                setError("");
               }}
-              required
+              disabled={saving || !available.length}
             >
-              <SelectTrigger className="rounded-xl">
-                <SelectValue placeholder="Select ministry" />
+              <SelectTrigger id="assign-ministry">
+                <SelectValue
+                  placeholder={
+                    available.length
+                      ? "Select ministry"
+                      : "All ministries assigned"
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
-                {availableMinistries.length === 0 ? (
-                  <SelectItem value="_none" disabled>
-                    All ministries assigned
-                  </SelectItem>
-                ) : (
-                  availableMinistries.map(m => (
-                    <SelectItem key={m.id} value={m.id}>
-                      {m.name}
-                    </SelectItem>
-                  ))
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {hasTeams && (
-            <>
-              <div className="grid gap-2">
-                <Label>Team</Label>
-                <Select
-                  value={teamId}
-                  onValueChange={value => {
-                    setTeamId(value);
-                    setServiceRole("");
-                  }}
-                  required
-                >
-                  <SelectTrigger className="rounded-xl">
-                    <SelectValue placeholder="Select team" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ministryTeams.map(team => (
-                      <SelectItem key={team.id} value={team.id}>
-                        {team.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid gap-2">
-                <Label>Service Role</Label>
-                {roleOptions.length > 0 ? (
-                  <Select
-                    value={serviceRole}
-                    onValueChange={setServiceRole}
-                    required
-                  >
-                    <SelectTrigger className="rounded-xl">
-                      <SelectValue placeholder="Select service role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {roleOptions.map(option => (
-                        <SelectItem key={option.id} value={option.name}>
-                          {option.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <Input
-                    placeholder="e.g. Musician"
-                    value={serviceRole}
-                    onChange={e => setServiceRole(e.target.value)}
-                    className="rounded-xl"
-                    required
-                    disabled={!teamId}
-                  />
-                )}
-              </div>
-            </>
-          )}
-
-          <div className="grid gap-2">
-            <Label>Leadership Role</Label>
-            <Select value={role} onValueChange={setRole} required>
-              <SelectTrigger className="rounded-xl">
-                <SelectValue placeholder="Select leadership role" />
-              </SelectTrigger>
-              <SelectContent>
-                {LEADERSHIP_ROLES.map(leadershipRole => (
-                  <SelectItem key={leadershipRole} value={leadershipRole}>
-                    {leadershipRole}
+                {available.map(ministry => (
+                  <SelectItem key={ministry.id} value={ministry.id}>
+                    {ministry.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-
+          <MinistryAssignmentFields
+            teams={ministryTeams}
+            roles={teamRoles}
+            teamId={teamId}
+            serviceRole={serviceRole}
+            leadershipRole={role}
+            onTeamChange={value => {
+              setTeamId(value);
+              setServiceRole("");
+            }}
+            onServiceRoleChange={setServiceRole}
+            onLeadershipRoleChange={setRole}
+            disabled={saving}
+          />
+          {needsSetup && (
+            <p className="text-sm text-muted-foreground">
+              Set up teams and roles before assigning members.{" "}
+              <Link
+                className="font-medium text-[var(--accent-color-strong)] underline dark:text-[var(--accent-color)]"
+                href={`/work-ministry/${ministryId}?tab=${ministryTeams.length ? "roles" : "teams"}`}
+              >
+                Open Ministry Setup
+              </Link>
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           <div className="flex justify-end gap-3">
             <Button
               type="button"
               variant="outline"
+              disabled={saving}
               onClick={() => onOpenChange(false)}
-              className="rounded-xl"
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={!canSubmit}
-              className="rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-purple-600 dark:hover:bg-purple-700"
-            >
-              Assign
+            <Button type="submit" variant="accent" disabled={!valid || saving}>
+              {saving ? "Assigning…" : "Assign"}
             </Button>
           </div>
         </form>

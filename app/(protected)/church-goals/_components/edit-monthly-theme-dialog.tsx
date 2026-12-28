@@ -1,5 +1,6 @@
 "use client";
 
+import { getThemePeriods, type ThemeCadence } from "@/lib/church-theme-periods";
 import { useEffect, useState } from "react";
 import {
   Dialog,
@@ -14,9 +15,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "lucide-react";
-import { MONTH_NAMES, type MonthlyTheme } from "@/lib/supabase/church-goals";
+import { type MonthlyTheme } from "@/lib/supabase/church-goals";
 
 interface EditMonthlyThemeDialogProps {
+  cadence?: ThemeCadence;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   theme: MonthlyTheme | null;
@@ -31,6 +33,7 @@ interface EditMonthlyThemeDialogProps {
 }
 
 export function EditMonthlyThemeDialog({
+  cadence = "monthly",
   open,
   onOpenChange,
   theme,
@@ -39,32 +42,39 @@ export function EditMonthlyThemeDialog({
   isSaving = false,
   onSave,
 }: EditMonthlyThemeDialogProps) {
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [content, setContent] = useState("");
 
   useEffect(() => {
     if (open) {
+      setSaveError(null);
       setTitle(theme?.title ?? "");
       setDescription(theme?.description ?? "");
       setContent(theme?.content ?? "");
     }
   }, [open, theme]);
 
-  const monthName = MONTH_NAMES[month - 1];
+  const monthName = getThemePeriods(cadence)[month - 1]?.name;
 
   const handleSave = async () => {
     if (!title.trim()) return;
-    await onSave({ title, description, content });
-    onOpenChange(false);
+    setSaveError(null);
+    try {
+      await onSave({ title, description, content });
+      onOpenChange(false);
+    } catch {
+      setSaveError("Theme could not be saved. Please try again.");
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] border-slate-200/60 bg-white dark:bg-zinc-800 dark:border-zinc-700/60 dark:text-white">
+      <DialogContent className="sm:max-w-[480px] border-border/70 bg-card text-card-foreground">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-blue-100 dark:bg-blue-900/30 p-2.5 text-blue-600 dark:text-blue-400">
+            <div className="rounded-xl bg-[var(--accent-color-soft)] p-2.5 text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
               <Calendar className="w-5 h-5" />
             </div>
             <div>
@@ -72,7 +82,8 @@ export function EditMonthlyThemeDialog({
                 {theme ? "Edit" : "Add"} {monthName} {year} Theme
               </DialogTitle>
               <DialogDescription>
-                Set the monthly title, description, and optional bullet points.
+                Set the {cadence} title, description, and optional bullet
+                points.
               </DialogDescription>
             </div>
           </div>
@@ -96,7 +107,7 @@ export function EditMonthlyThemeDialog({
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={2}
-              placeholder="Brief overview of this month's focus"
+              placeholder="Brief overview of this period’s focus"
             />
           </div>
 
@@ -107,7 +118,9 @@ export function EditMonthlyThemeDialog({
               value={content}
               onChange={e => setContent(e.target.value)}
               rows={5}
-              placeholder={"Optional bullet points, one per line:\n- Point one\n- Point two"}
+              placeholder={
+                "Optional bullet points, one per line:\n- Point one\n- Point two"
+              }
             />
             <p className="text-xs text-muted-foreground">
               Start lines with -, •, or * for bullet points.
@@ -115,11 +128,17 @@ export function EditMonthlyThemeDialog({
           </div>
         </div>
 
+        {saveError && (
+          <p role="alert" className="text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
+            variant="accent"
             onClick={() => void handleSave()}
             disabled={!title.trim() || isSaving}
           >

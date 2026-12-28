@@ -122,20 +122,21 @@ export function EditYearlyGoalDialog({
     onOpenChange(false);
   };
 
-  const isValid =
-    form.title.trim().length > 0 || form.theme.trim().length > 0;
+  const isValid = form.title.trim().length > 0 || form.theme.trim().length > 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto border-slate-200/60 bg-white dark:bg-zinc-800 dark:border-zinc-700/60 dark:text-white">
+      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto border-border/70 bg-card text-card-foreground">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-purple-100 dark:bg-purple-900/30 p-2.5 text-purple-600 dark:text-purple-400">
+            <div className="rounded-xl bg-[var(--accent-color-soft)] p-2.5 text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
               <Target className="w-5 h-5" />
             </div>
             <div>
               <DialogTitle>
-                {goal ? `Edit ${year} Church Goal` : `Set up ${year} Church Goal`}
+                {goal
+                  ? `Edit ${year} Church Goal`
+                  : `Set up ${year} Church Goal`}
               </DialogTitle>
               <DialogDescription>
                 Define the yearly theme, vision, and key objectives. Use the
@@ -233,6 +234,7 @@ export function EditYearlyGoalDialog({
             Cancel
           </Button>
           <Button
+            variant="accent"
             onClick={() => void handleSave()}
             disabled={!isValid || isSaving}
           >
