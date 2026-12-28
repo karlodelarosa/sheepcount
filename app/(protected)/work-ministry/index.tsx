@@ -40,10 +40,11 @@ import type { WorkMinistry } from "@/lib/supabase/work-ministries";
 import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
 import { cn } from "@/lib/utils";
 import { AddWorkMinistryDialog } from "./_components/add-work-ministry-dialog";
-import { ManageMinistriesDialog } from "./_components/manage-ministries-dialog";
+import { DeleteMinistryButton } from "./_components/delete-ministry-button";
 import { MinistrySettingsDialog } from "./_components/ministry-settings-dialog";
 import {
   filterMinistries,
+  getMinistryContents,
   getMinistryCounts,
   type MinistryQuickFilter,
   type TeamFilter,
@@ -59,7 +60,6 @@ export function MinistriesView() {
   const { workMinistries, workMinistryMembers, workMinistryTeams, hydrated } =
     useGroupsMinistry();
   const [addOpen, setAddOpen] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
   const [settingsMinistry, setSettingsMinistry] = useState<WorkMinistry | null>(
     null,
   );
@@ -89,19 +89,11 @@ export function MinistriesView() {
     setQuick("all");
   }
   function actions(ministry: WorkMinistry) {
+    const isEmpty =
+      getMinistryContents(ministry, workMinistryMembers, workMinistryTeams)
+        .length === 0;
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="gap-1.5 rounded-xl border-[var(--accent-color-border)] text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]"
-        >
-          <Link href={`/work-ministry/${ministry.id}#add-member`}>
-            <Plus className="size-4" />
-            Add Members
-          </Link>
-        </Button>
         <Button
           variant="outline"
           size="sm"
@@ -111,6 +103,13 @@ export function MinistriesView() {
           <Settings2 className="size-4" />
           Settings
         </Button>
+        {isEmpty && (
+          <DeleteMinistryButton
+            ministry={ministry}
+            size="sm"
+            className="gap-1.5 rounded-xl"
+          />
+        )}
         <Button
           asChild
           variant="outline"
@@ -121,7 +120,7 @@ export function MinistriesView() {
             href={`/work-ministry/${ministry.id}`}
             aria-label={`View ${ministry.name}`}
           >
-            <ChevronRight className="size-4 transition-transform duration-200 motion-safe:group-hover:translate-x-0.5" />
+            <ChevronRight className="size-4" />
           </Link>
         </Button>
       </div>
@@ -133,12 +132,6 @@ export function MinistriesView() {
         title="Work Ministry"
         description="Organize ministries, serving teams, and member assignments"
         icon={Briefcase}
-        secondaryAction={{
-          label: "Manage",
-          icon: Settings2,
-          onClick: () => setManageOpen(true),
-          disabled: !hydrated,
-        }}
         action={{
           label: "Add Ministry",
           icon: Plus,
@@ -310,7 +303,7 @@ export function MinistriesView() {
             return (
               <article
                 key={group.id}
-                className="group relative flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition duration-200 focus-within:border-[var(--accent-color-border)] hover:border-[var(--accent-color-border)] hover:shadow-lg active:translate-y-0 motion-safe:hover:-translate-y-1"
+                className="relative flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm hover:bg-[#f2f2f2] dark:hover:bg-muted/50"
               >
                 <div className="flex items-start gap-4">
                   <span
@@ -466,7 +459,6 @@ export function MinistriesView() {
         </div>
       )}
       <AddWorkMinistryDialog open={addOpen} onOpenChange={setAddOpen} />
-      <ManageMinistriesDialog open={manageOpen} onOpenChange={setManageOpen} />
       {settingsMinistry && (
         <MinistrySettingsDialog
           key={settingsMinistry.id}

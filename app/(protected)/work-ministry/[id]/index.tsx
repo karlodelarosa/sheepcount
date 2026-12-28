@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Award,
@@ -16,11 +17,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
+import { DeleteMinistryButton } from "../_components/delete-ministry-button";
 import { AssignDepartmentHeadDialog } from "../_components/assign-department-head-dialog";
 import { MinistrySettingsDialog } from "../_components/ministry-settings-dialog";
 import { MinistryMembersPanel } from "../_components/ministry-members-panel";
 import { MinistryTeamsPanel } from "../_components/ministry-teams-panel";
 import { MinistryRolesPanel } from "../_components/ministry-roles-panel";
+import { getMinistryContents } from "../_lib/directory";
 
 export type MinistryTab = "members" | "teams" | "roles";
 
@@ -36,10 +39,13 @@ export function MinistryDetailPage({
     workMinistryMembers,
     workMinistryTeamRoles,
     getMinistryTeams,
+    removeWorkMinistryById,
     hydrated,
   } = useGroupsMinistry();
   const [tab, setTab] = useState<string>(initialTab);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
   const [headOpen, setHeadOpen] = useState(false);
   const [roleTeamFilter, setRoleTeamFilter] = useState("all");
   const ministry = workMinistries.find(item => item.id === ministryId);
@@ -56,6 +62,8 @@ export function MinistryDetailPage({
   );
 
   if (!hydrated) return <PageSkeleton message="Loading ministry…" />;
+  if (!ministry && deleting)
+    return <PageSkeleton message="Returning to Work Ministry…" />;
   if (!ministry)
     return (
       <div className="space-y-4 py-12 text-center">
@@ -69,6 +77,16 @@ export function MinistryDetailPage({
   function setup(next: "teams" | "roles") {
     if (next === "roles") setRoleTeamFilter("all");
     setTab(next);
+  }
+
+  const contents = getMinistryContents(ministry, workMinistryMembers, teams);
+
+  async function deleteMinistry() {
+    setDeleting(true);
+    const deleted = await removeWorkMinistryById(ministryId);
+    if (deleted) router.replace("/work-ministry");
+    else setDeleting(false);
+    return deleted;
   }
 
   return (
@@ -103,15 +121,33 @@ export function MinistryDetailPage({
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 sm:pt-2">
-          <Button variant="outline" onClick={() => setHeadOpen(true)}>
-            <UserCog />
-            Ministry Head
-          </Button>
-          <Button variant="outline" onClick={() => setSettingsOpen(true)}>
-            <Settings />
-            Settings
-          </Button>
+        <div className="space-y-2 sm:pt-2">
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <Button variant="outline" onClick={() => setHeadOpen(true)}>
+              <UserCog />
+              Ministry Head
+            </Button>
+            <Button variant="outline" onClick={() => setSettingsOpen(true)}>
+              <Settings />
+              Settings
+            </Button>
+            <DeleteMinistryButton
+              ministry={ministry}
+              onDelete={deleteMinistry}
+              disabled={contents.length > 0}
+              aria-describedby={
+                contents.length > 0 ? "ministry-delete-reason" : undefined
+              }
+            />
+          </div>
+          {contents.length > 0 && (
+            <p
+              id="ministry-delete-reason"
+              className="text-xs text-muted-foreground sm:text-right"
+            >
+              Can&apos;t delete: has {contents.join(", ")}
+            </p>
+          )}
         </div>
       </header>
       <Tabs value={tab} onValueChange={setTab} className="gap-6">
