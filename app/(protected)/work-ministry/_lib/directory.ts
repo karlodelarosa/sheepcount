@@ -16,6 +16,22 @@ export function getMinistryCounts(
     missing: ministries.filter(m => !m.headPersonId).length,
   };
 }
+/** Lists what a ministry still holds; only ministries with nothing left can be deleted. */
+export function getMinistryContents(
+  ministry: WorkMinistry,
+  members: WorkMinistryMember[],
+  teams: WorkMinistryTeam[],
+) {
+  const memberCount = members.filter(m => m.ministryId === ministry.id).length;
+  const teamCount = teams.filter(t => t.ministryId === ministry.id).length;
+  const contents: string[] = [];
+  if (ministry.headPersonId) contents.push("a ministry head");
+  if (memberCount)
+    contents.push(`${memberCount} ${memberCount === 1 ? "member" : "members"}`);
+  if (teamCount)
+    contents.push(`${teamCount} ${teamCount === 1 ? "team" : "teams"}`);
+  return contents;
+}
 export function filterMinistries(
   ministries: WorkMinistry[],
   members: WorkMinistryMember[],

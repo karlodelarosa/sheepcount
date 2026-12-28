@@ -252,12 +252,35 @@ export async function deleteWorkMinistry(
   supabase: SupabaseClient,
   ministryId: string,
 ): Promise<void> {
-  const { error } = await supabase
+  // Deleting cascades to teams and members, so check the database rather than
+  // trusting a page that may have been open since before they were added.
+  const [members, teams] = await Promise.all(
+    ["work_ministry_members", "work_ministry_teams"].map(table =>
+      supabase
+        .from(table)
+        .select("id")
+        .eq("work_ministry_id", ministryId)
+        .limit(1),
+    ),
+  );
+  if (members.error) throw members.error;
+  if (teams.error) throw teams.error;
+  const notEmpty =
+    "Only empty ministries can be deleted. Remove the ministry head, members, and teams first.";
+  if (members.data.length || teams.data.length) throw new Error(notEmpty);
+
+  const { data, error } = await supabase
     .from("work_ministries")
     .delete()
-    .eq("id", ministryId);
+    .eq("id", ministryId)
+    .is("head_person_id", null)
+    .select("id");
 
+  // Worker onboarding candidates hold a restricting reference to their ministry.
+  if (error?.code === "23503")
+    throw new Error("This ministry is still used by worker onboarding.");
   if (error) throw error;
+  if (!data.length) throw new Error(notEmpty);
 }
 
 export async function updateWorkMinistry(

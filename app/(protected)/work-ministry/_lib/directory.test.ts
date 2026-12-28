@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { filterMinistries, getMinistryCounts } from "./directory";
+import {
+  filterMinistries,
+  getMinistryContents,
+  getMinistryCounts,
+} from "./directory";
 import type {
   WorkMinistry,
   WorkMinistryMember,
@@ -33,6 +37,11 @@ describe("ministry directory", () => {
       members: 2,
       missing: 2,
     });
+  });
+  it("lists the contents that block deleting a ministry", () => {
+    expect(ministries.map(m => getMinistryContents(m, members, teams))).toEqual(
+      [["2 members", "1 team"], ["a ministry head", "1 member"], []],
+    );
   });
   it("combines case-insensitive description search, team and quick filters", () => {
     expect(

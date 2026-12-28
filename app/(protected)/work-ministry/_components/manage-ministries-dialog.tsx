@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Trash2 } from "lucide-react";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
+import { getMinistryContents } from "../_lib/directory";
 import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 
 interface ManageMinistriesDialogProps {
@@ -22,7 +23,6 @@ interface ManageMinistriesDialogProps {
 type PendingDelete = {
   id: string;
   name: string;
-  memberCount: number;
 };
 
 export function ManageMinistriesDialog({
@@ -32,6 +32,7 @@ export function ManageMinistriesDialog({
   const {
     workMinistries,
     workMinistryMembers,
+    workMinistryTeams,
     removeWorkMinistryById,
     isSaving,
   } = useGroupsMinistry();
@@ -54,8 +55,8 @@ export function ManageMinistriesDialog({
               Manage Ministries
             </DialogTitle>
             <DialogDescription className="text-slate-600 dark:text-zinc-400">
-              Remove ministries you no longer need. Sub-teams and member
-              assignments for a removed ministry are deleted as well.
+              Only empty ministries can be deleted. Remove the ministry head,
+              members, and teams first.
             </DialogDescription>
           </DialogHeader>
 
@@ -69,6 +70,12 @@ export function ManageMinistriesDialog({
                 const memberCount = workMinistryMembers.filter(
                   m => m.ministryId === ministry.id,
                 ).length;
+                const contents = getMinistryContents(
+                  ministry,
+                  workMinistryMembers,
+                  workMinistryTeams,
+                );
+                const reasonId = `ministry-delete-reason-${ministry.id}`;
 
                 return (
                   <div
@@ -90,6 +97,14 @@ export function ManageMinistriesDialog({
                       >
                         {memberCount} member{memberCount === 1 ? "" : "s"}
                       </Badge>
+                      {contents.length > 0 && (
+                        <p
+                          id={reasonId}
+                          className="mt-1 text-xs text-slate-500 dark:text-zinc-400"
+                        >
+                          Can&apos;t delete: has {contents.join(", ")}
+                        </p>
+                      )}
                     </div>
                     <Button
                       size="sm"
@@ -98,10 +113,13 @@ export function ManageMinistriesDialog({
                         setPendingDelete({
                           id: ministry.id,
                           name: ministry.name,
-                          memberCount,
                         })
                       }
-                      disabled={isSaving}
+                      disabled={isSaving || contents.length > 0}
+                      aria-label={`Delete ${ministry.name}`}
+                      aria-describedby={
+                        contents.length > 0 ? reasonId : undefined
+                      }
                       className="shrink-0 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/50"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -122,9 +140,7 @@ export function ManageMinistriesDialog({
         title="Remove Ministry"
         description={
           pendingDelete
-            ? pendingDelete.memberCount > 0
-              ? `Remove "${pendingDelete.name}"? ${pendingDelete.memberCount} member assignment(s) will also be removed.`
-              : `Remove "${pendingDelete.name}"? This cannot be undone.`
+            ? `Remove "${pendingDelete.name}"? This cannot be undone.`
             : ""
         }
         confirmLabel="Remove Ministry"

@@ -121,7 +121,7 @@ export function MinistriesView() {
             href={`/work-ministry/${ministry.id}`}
             aria-label={`View ${ministry.name}`}
           >
-            <ChevronRight className="size-4" />
+            <ChevronRight className="size-4 transition-transform duration-200 motion-safe:group-hover:translate-x-0.5" />
           </Link>
         </Button>
       </div>
@@ -310,7 +310,7 @@ export function MinistriesView() {
             return (
               <article
                 key={group.id}
-                className="flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm"
+                className="group relative flex min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition duration-200 focus-within:border-[var(--accent-color-border)] hover:border-[var(--accent-color-border)] hover:shadow-lg active:translate-y-0 motion-safe:hover:-translate-y-1"
               >
                 <div className="flex items-start gap-4">
                   <span
@@ -323,8 +323,9 @@ export function MinistriesView() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="break-words text-lg font-bold tracking-tight">
+                      {/* The link's ::after covers the card, making all of it clickable. */}
                       <Link
-                        className="rounded-sm hover:underline focus-visible:outline focus-visible:outline-2"
+                        className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2"
                         href={`/work-ministry/${group.id}`}
                       >
                         {group.name}
@@ -402,7 +403,11 @@ export function MinistriesView() {
                     )}
                   </div>
                 )}
-                <div className="mt-auto pt-3">{actions(group)}</div>
+                <div className="mt-auto pt-3">
+                  <div className="pointer-events-none relative z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
+                    {actions(group)}
+                  </div>
+                </div>
               </article>
             );
           })}

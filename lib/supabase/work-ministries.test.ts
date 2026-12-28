@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import {
   createWorkMinistry,
+  deleteWorkMinistry,
   updateWorkMinistry,
   updateWorkMinistryTeamRole,
   updateWorkMinistryTeam,
@@ -86,5 +87,75 @@ describe("work ministry edits", () => {
     await expect(
       updateWorkMinistry(client, "m", { name: "Worship" }),
     ).rejects.toThrow("Duplicate name");
+  });
+});
+
+describe("deleting a work ministry", () => {
+  function deletion({
+    members = [],
+    teams = [],
+    deleted = [{ id: "m" }],
+    error = null,
+  }: {
+    members?: object[];
+    teams?: object[];
+    deleted?: object[];
+    error?: object | null;
+  }) {
+    const remove = vi.fn();
+    const rows: Record<string, object[]> = {
+      work_ministry_members: members,
+      work_ministry_teams: teams,
+    };
+    const from = (table: string) => {
+      let deleting = false;
+      const query = {
+        select: () => query,
+        eq: () => query,
+        is: () => query,
+        limit: () => query,
+        delete: () => {
+          deleting = true;
+          remove();
+          return query;
+        },
+        then: (resolve: (value: unknown) => void) =>
+          resolve(
+            deleting
+              ? { data: error ? null : deleted, error }
+              : { data: rows[table], error: null },
+          ),
+      };
+      return query;
+    };
+    return { client: { from } as unknown as SupabaseClient, remove };
+  }
+
+  it("deletes an empty ministry", async () => {
+    const { client, remove } = deletion({});
+    await deleteWorkMinistry(client, "m");
+    expect(remove).toHaveBeenCalledOnce();
+  });
+  it.each([{ members: [{ id: "a" }] }, { teams: [{ id: "t" }] }])(
+    "never issues a delete when the ministry has %o",
+    async contents => {
+      const { client, remove } = deletion(contents);
+      await expect(deleteWorkMinistry(client, "m")).rejects.toThrow(
+        "Only empty ministries",
+      );
+      expect(remove).not.toHaveBeenCalled();
+    },
+  );
+  it("reports a ministry kept because it has a head", async () => {
+    const { client } = deletion({ deleted: [] });
+    await expect(deleteWorkMinistry(client, "m")).rejects.toThrow(
+      "Only empty ministries",
+    );
+  });
+  it("explains when worker onboarding still uses the ministry", async () => {
+    const { client } = deletion({ error: { code: "23503" } });
+    await expect(deleteWorkMinistry(client, "m")).rejects.toThrow(
+      "worker onboarding",
+    );
   });
 });
