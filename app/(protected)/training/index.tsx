@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/directory-page-header/collection-toolbar";
 import { DashboardMetricCard } from "@/components/dashboard-metric-card";
 export function TrainingView() {
-  const router = useRouter();
   const {
     courses,
     hydrated,
@@ -53,7 +52,7 @@ export function TrainingView() {
         .includes(search.trim().toLowerCase()),
   );
   const DualModeCardClass =
-    "min-w-0 rounded-2xl border-border/60 bg-card shadow-sm transition-shadow hover:shadow-md flex h-full flex-col";
+    "group relative min-w-0 rounded-2xl border-border/60 bg-card shadow-sm transition-shadow hover:shadow-md flex h-full flex-col";
   const DualModeSecondaryBadgeClass =
     "rounded-lg bg-muted text-muted-foreground";
   if (!hydrated) return <CollectionLoading />;
@@ -145,12 +144,12 @@ export function TrainingView() {
                   </div>
                 </div>
                 <CardTitle className="break-words text-foreground">
-                  <button
-                    className="text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
-                    onClick={() => router.push(`/training/${course.id}`)}
+                  <Link
+                    href={`/training/${course.id}`}
+                    className="text-left after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:outline-none after:focus-visible:ring-2 after:focus-visible:ring-[var(--accent-color)]"
                   >
                     {course.name}
-                  </button>
+                  </Link>
                 </CardTitle>
                 <CardDescription className="text-slate-600 dark:text-zinc-400">
                   {course.description}
@@ -180,7 +179,7 @@ export function TrainingView() {
                       setSelectedCourseId(course.id);
                       setIsEnrollDialogOpen(true);
                     }}
-                    className="min-h-11 gap-2 rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)]"
+                    className="relative z-10 min-h-11 gap-2 rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)]"
                   >
                     <UserPlus className="w-4 h-4 mr-1" />
                     Enroll

@@ -341,7 +341,7 @@ export function DiscipleshipView() {
                         <h3 className="mt-2 text-xl font-bold tracking-tight">
                           <Link
                             href={`/discipleship/${track.id}`}
-                            className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+                            className="rounded-sm after:absolute after:inset-0 after:cursor-pointer after:rounded-2xl hover:underline focus-visible:outline-none after:focus-visible:ring-2 after:focus-visible:ring-[var(--accent-color)]"
                           >
                             {track.name}
                             <span className="sr-only"> — view program</span>
@@ -411,7 +411,7 @@ export function DiscipleshipView() {
                         aria-label={`Manage participants for ${track.name}`}
                         onClick={e => handleOpenEnrollDialog(track.id, e)}
                         className={cn(
-                          "min-h-10 gap-2 rounded-xl border-[var(--accent-color-border)] hover:bg-[var(--accent-color-soft)]",
+                          "relative z-10 min-h-10 gap-2 rounded-xl border-[var(--accent-color-border)] hover:bg-[var(--accent-color-soft)]",
                           accentText,
                         )}
                       >
@@ -457,7 +457,7 @@ export function DiscipleshipView() {
                         <h3 className="mt-3 text-xl font-bold tracking-tight">
                           <Link
                             href={`/discipleship/groups/${group.id}`}
-                            className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]"
+                            className="rounded-sm after:absolute after:inset-0 after:cursor-pointer after:rounded-2xl hover:underline focus-visible:outline-none after:focus-visible:ring-2 after:focus-visible:ring-[var(--accent-color)]"
                           >
                             {group.name}
                           </Link>
@@ -513,7 +513,7 @@ export function DiscipleshipView() {
                     <Link
                       href={`/discipleship/groups/${group.id}`}
                       className={cn(
-                        "mt-5 inline-flex min-h-10 items-center gap-1 self-end rounded-lg px-2 text-sm font-medium hover:bg-[var(--accent-color-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]",
+                        "relative z-10 mt-5 inline-flex min-h-10 items-center gap-1 self-end rounded-lg px-2 text-sm font-medium hover:bg-[var(--accent-color-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)]",
                         accentText,
                       )}
                     >
