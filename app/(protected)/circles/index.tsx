@@ -60,6 +60,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { getOrganizationId } from "@/lib/supabase/tenant";
 import { requestCirclesAccount } from "./actions";
+import { OrganizationChallenges } from "./_components/organization-challenges";
 import { CreateAccountDialog } from "./_components/create-account-dialog";
 import {
   CredentialsDialog,
@@ -486,6 +487,11 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
           </Card>
         </>
       )}
+
+      <OrganizationChallenges
+        key={organizationId}
+        organizationId={organizationId}
+      />
 
       <CreateAccountDialog
         open={createOpen}
