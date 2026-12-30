@@ -2,22 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Plus,
   GraduationCap,
   ListChecks,
-  ChevronRight,
   UserPlus,
   Users,
+  BadgeCheck,
 } from "lucide-react";
 import { useTraining } from "@/lib/training";
 import { AddTrainingCourseDialog } from "./_components/add-training-event-dialog";
@@ -51,10 +44,6 @@ export function TrainingView() {
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
-  const DualModeCardClass =
-    "group relative min-w-0 rounded-2xl border-border/60 bg-card shadow-sm transition-shadow hover:shadow-md flex h-full flex-col";
-  const DualModeSecondaryBadgeClass =
-    "rounded-lg bg-muted text-muted-foreground";
   if (!hydrated) return <CollectionLoading />;
 
   return (
@@ -127,66 +116,89 @@ export function TrainingView() {
           ).length;
 
           return (
-            <Card key={course.id} className={DualModeCardClass}>
-              <CardHeader>
-                <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
-                  <div className="size-12 shrink-0 rounded-xl bg-[var(--accent-color-soft)] text-[var(--accent-color-strong)] dark:text-[var(--accent-color)] flex items-center justify-center">
-                    <GraduationCap className="size-6" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant="secondary"
-                      className={DualModeSecondaryBadgeClass}
-                    >
-                      {course.category}
-                    </Badge>
-                    <ChevronRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </div>
-                </div>
-                <CardTitle className="break-words text-foreground">
-                  <Link
-                    href={`/training/${course.id}`}
-                    className="text-left after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:outline-none after:focus-visible:ring-2 after:focus-visible:ring-[var(--accent-color)]"
+            <article
+              key={course.id}
+              className="relative flex h-full min-w-0 flex-col rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <Badge
+                    variant="secondary"
+                    className="max-w-full whitespace-normal break-words rounded-full bg-[var(--accent-color-soft)] px-3 py-1 text-[11px] font-semibold uppercase text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]"
                   >
-                    {course.name}
-                  </Link>
-                </CardTitle>
-                <CardDescription className="text-slate-600 dark:text-zinc-400">
-                  {course.description}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="mt-auto space-y-3">
-                <div className="flex items-center gap-2 text-slate-600 dark:text-zinc-400">
-                  <ListChecks className="w-4 h-4" />
-                  <span>
-                    {modules.length} module{modules.length !== 1 ? "s" : ""}
-                  </span>
+                    {course.category}
+                  </Badge>
+                  <h3 className="mt-2 break-words text-xl font-bold tracking-tight text-foreground">
+                    <Link
+                      href={`/training/${course.id}`}
+                      className="rounded-sm after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:outline-none after:focus-visible:ring-2 after:focus-visible:ring-[var(--accent-color)]"
+                    >
+                      {course.name}
+                    </Link>
+                  </h3>
+                  {course.description && (
+                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                      {course.description}
+                    </p>
+                  )}
                 </div>
-
-                <div className="pt-3 border-t border-slate-200/60 dark:border-zinc-700/60 flex items-center justify-between">
-                  <div>
-                    <p className="text-slate-500 dark:text-zinc-500">
-                      Enrolled
-                    </p>
-                    <p className="break-words text-foreground">
-                      {enrollments} · {completedCount} completed
-                    </p>
-                  </div>
+                <span className="shrink-0 rounded-xl bg-[var(--accent-color-soft)] p-2.5 text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
+                  <GraduationCap className="size-5" aria-hidden="true" />
+                </span>
+              </div>
+              <div className="mt-auto pt-6">
+                <div className="flex flex-wrap items-center gap-5 border-t border-border/60 pt-5">
+                  <dl className="grid min-w-0 flex-1 basis-64 grid-cols-3 gap-4">
+                    <div className="min-w-0">
+                      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <ListChecks
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        Modules
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold tabular-nums">
+                        {modules.length}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <Users className="size-4 shrink-0" aria-hidden="true" />
+                        Enrolled
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold tabular-nums">
+                        {enrollments}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <BadgeCheck
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                        Completed
+                      </dt>
+                      <dd className="mt-1 text-sm font-semibold tabular-nums">
+                        {completedCount}
+                      </dd>
+                    </div>
+                  </dl>
                   <Button
                     size="sm"
+                    aria-label={`Enroll people in ${course.name}`}
                     onClick={e => {
                       e.stopPropagation();
                       setSelectedCourseId(course.id);
                       setIsEnrollDialogOpen(true);
                     }}
-                    className="relative z-10 min-h-11 gap-2 rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)]"
+                    className="relative z-10 min-h-10 gap-2 rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)]"
                   >
-                    <UserPlus className="w-4 h-4 mr-1" />
+                    <UserPlus className="size-4" aria-hidden="true" />
                     Enroll
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </article>
           );
         })}
       </div>

@@ -302,7 +302,7 @@ export function DiscipleshipView() {
               }
             />
           ) : (
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
               {filteredTracks.map(track => {
                 const participants = getParticipants(track.id);
                 const leader = people.find(p => p.id === track.leaderPersonId);
@@ -383,7 +383,7 @@ export function DiscipleshipView() {
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-5 border-t border-border/60 pt-5">
-                      <dl className="grid flex-1 grid-cols-2 gap-4 sm:grid-cols-4">
+                      <dl className="grid min-w-0 flex-1 basis-64 grid-cols-2 gap-4">
                         <Detail
                           icon={CalendarDays}
                           label="Duration"
@@ -411,7 +411,7 @@ export function DiscipleshipView() {
                         aria-label={`Manage participants for ${track.name}`}
                         onClick={e => handleOpenEnrollDialog(track.id, e)}
                         className={cn(
-                          "relative z-10 min-h-10 gap-2 rounded-xl border-[var(--accent-color-border)] hover:bg-[var(--accent-color-soft)]",
+                          "relative z-10 ml-auto min-h-10 gap-2 rounded-xl border-[var(--accent-color-border)] hover:bg-[var(--accent-color-soft)]",
                           accentText,
                         )}
                       >
@@ -437,7 +437,7 @@ export function DiscipleshipView() {
               }
             />
           ) : (
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
               {filteredGroups.map(group => {
                 const members = getGroupMembersWithPeople(group.id);
                 const latestMeeting = getLatestMeeting(group.id);

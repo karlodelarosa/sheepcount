@@ -59,12 +59,23 @@ export function LeadershipView() {
   }
 
   return (
-    <div className="space-y-6">
-      <DirectoryTitleCard
-        title="Leadership"
-        description="Administrative roles and ministry organization structure"
-        icon={Network}
-      />
+    <div className="space-y-4">
+      <header className="relative overflow-hidden px-2 pt-1">
+        <div className="pointer-events-none absolute -bottom-28 right-12 h-40 w-2/3 rounded-[50%] bg-[var(--accent-color-soft)] opacity-40" />
+        <div className="relative flex items-center gap-4 pb-2">
+          <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-color-soft)] text-[var(--accent-color)]">
+            <Network className="size-8" aria-hidden="true" />
+          </span>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground">
+              Leadership
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+              Administrative roles and ministry organization structure
+            </p>
+          </div>
+        </div>
+      </header>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
@@ -78,11 +89,11 @@ export function LeadershipView() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="positions" className="mt-4">
+        <TabsContent value="positions" className="mt-6">
           <AdminPositionsTab />
         </TabsContent>
 
-        <TabsContent value="org-chart" className="mt-4">
+        <TabsContent value="org-chart" className="mt-6">
           <OrgChartTab />
         </TabsContent>
       </Tabs>
