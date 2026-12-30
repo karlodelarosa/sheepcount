@@ -4,6 +4,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -227,7 +228,7 @@ export function CourseDetails({
   const DualModeInputClass =
     "rounded-lg bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 dark:bg-zinc-800 dark:border-zinc-700 dark:text-white dark:placeholder:text-zinc-500";
   const DualModeMemberAvatarClass =
-    "from-slate-900 to-slate-700 dark:from-purple-700 dark:to-purple-500";
+    "from-slate-900 to-slate-700 dark:from-[var(--accent-color-strong)] dark:to-[var(--accent-color)]";
 
   if (!hydrated) {
     return <PageSkeleton message="Loading course..." />;
@@ -633,14 +634,10 @@ export function CourseDetails({
                         </p>
                       </div>
                     </div>
-                    <div className="h-2 rounded-full bg-slate-200 dark:bg-zinc-700 overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-purple-500 to-purple-700 transition-all"
-                        style={{
-                          width: `${activeEnrollment.progressPercent}%`,
-                        }}
-                      />
-                    </div>
+                    <Progress
+                      value={activeEnrollment.progressPercent}
+                      aria-label="Module progress"
+                    />
                   </div>
 
                   {courseModules.length === 0 ? (
@@ -648,7 +645,7 @@ export function CourseDetails({
                       No modules defined yet.{" "}
                       <button
                         type="button"
-                        className="text-purple-600 dark:text-purple-400 underline"
+                        className="text-[var(--accent-color-strong)] dark:text-[var(--accent-color)] underline"
                         onClick={() => setActiveTab("manage")}
                       >
                         Add modules
