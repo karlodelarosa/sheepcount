@@ -80,7 +80,7 @@ export function CreateAccountDialog({
             <UserRoundPlus className="size-5" /> Create Circles account
           </DialogTitle>
           <DialogDescription>
-            They get a Member ID and a temporary password. No email is needed.
+            They get a username and a temporary password. No email is needed.
           </DialogDescription>
         </DialogHeader>
 

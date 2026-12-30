@@ -7,7 +7,7 @@ describe("Circles accounts", () => {
     expect(
       formatCirclesCredentials("jamie.cruz", "temp", "https://circles.test"),
     ).toBe(
-      "Circles Member ID: jamie.cruz\nTemporary password: temp\nSign in: https://circles.test/sign-in",
+      'Circles username (enter under "Email or Member ID"): jamie.cruz\nTemporary password: temp\nSign in: https://circles.test/sign-in',
     );
   });
 });

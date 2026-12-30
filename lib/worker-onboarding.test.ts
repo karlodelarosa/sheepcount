@@ -12,6 +12,7 @@ import {
 
 const person = (overrides: Partial<Person> = {}): Person => ({
   id: "person-1",
+  memberId: "",
   firstName: "Alex",
   middleName: "",
   lastName: "Rivera",

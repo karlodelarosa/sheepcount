@@ -70,6 +70,8 @@ export type PersonGender = "Male" | "Female";
 
 export interface Person {
   id: string;
+  /** Permanent ID such as ELGC26001, or empty until they become a member. */
+  memberId: string;
   firstName: string;
   middleName: string;
   lastName: string;
@@ -137,7 +139,10 @@ export type UpdatePersonInput = Partial<
     | "memberSince"
     | "joinDate"
   >
->;
+> & {
+  /** Creates the ID of a member whose "Member since" date was already set. */
+  createMemberId?: boolean;
+};
 
 export const PEOPLE_PAGE_SIZE = 50;
 
@@ -157,7 +162,10 @@ type PeopleContextValue = {
     options?: { quiet?: boolean },
   ) => Promise<Person | null>;
   deletePerson: (id: string) => Promise<boolean>;
-  promoteAlongPath: (id: string) => Promise<Person | null>;
+  promoteAlongPath: (
+    id: string,
+    memberSince?: string,
+  ) => Promise<Person | null>;
   assignToHousehold: (
     personId: string,
     householdId: string,
@@ -320,18 +328,6 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
         if (input.evangelismStage === undefined) {
           payload.evangelismStage = defaults.evangelismStage;
         }
-
-        const isMemberType =
-          input.membershipType === "Member" ||
-          input.membershipType === "Volunteer Worker" ||
-          input.membershipType === "Worker";
-        if (
-          isMemberType &&
-          !existing.memberSince &&
-          input.memberSince === undefined
-        ) {
-          payload.memberSince = new Date().toISOString().split("T")[0];
-        }
       } else if (input.isProspect === true) {
         payload.membershipType = "Prospect";
         payload.isProspect = true;
@@ -410,7 +406,7 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
   );
 
   const promoteAlongPath = useCallback(
-    async (id: string): Promise<Person | null> => {
+    async (id: string, memberSince?: string): Promise<Person | null> => {
       const person = people.find(p => p.id === id);
       if (!person) {
         toast.error("Person not found");
@@ -427,9 +423,7 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
         isProspect: false,
         membershipType: nextType,
         evangelismStage: evangelismStageForMembershipType(nextType),
-        ...(nextType === "Member" && !person.memberSince
-          ? { memberSince: new Date().toISOString().split("T")[0] }
-          : {}),
+        ...(memberSince !== undefined ? { memberSince } : {}),
       });
     },
     [people, updatePerson],

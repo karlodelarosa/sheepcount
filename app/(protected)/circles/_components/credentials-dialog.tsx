@@ -68,7 +68,7 @@ export function CredentialsDialog({
         </DialogHeader>
         <dl className="space-y-3 rounded-lg border bg-muted/40 p-4">
           <div>
-            <dt className="text-sm text-muted-foreground">Member ID</dt>
+            <dt className="text-sm text-muted-foreground">Username</dt>
             <dd className="select-all font-mono font-medium">
               {credentials?.loginId}
             </dd>

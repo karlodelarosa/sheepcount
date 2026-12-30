@@ -26,6 +26,7 @@ type DbHousehold = {
 
 type DbPersonRow = {
   id: string;
+  member_id: string | null;
   organization_id: string;
   household_id: string | null;
   first_name: string;
@@ -87,6 +88,7 @@ function toPerson(row: DbPersonRow): Person {
 
   return {
     id: row.id,
+    memberId: row.member_id ?? "",
     firstName,
     middleName,
     lastName,
@@ -117,6 +119,7 @@ function toPerson(row: DbPersonRow): Person {
 
 const personSelect = `
   id,
+  member_id,
   organization_id,
   household_id,
   first_name,
@@ -202,10 +205,6 @@ export async function createPersonInHousehold(
       : isProspect
         ? "First-time Attendee"
         : "Follow-up");
-  const isMemberType =
-    membershipType === "Member" ||
-    membershipType === "Volunteer Worker" ||
-    membershipType === "Worker";
 
   const { data: person, error: personError } = await supabase
     .from("people")
@@ -226,9 +225,8 @@ export async function createPersonInHousehold(
       membership_type: membershipType,
       evangelism_stage: evangelismStage,
       first_attendance: input.firstAttendance?.trim() || null,
-      member_since:
-        input.memberSince?.trim() ||
-        (isMemberType ? new Date().toISOString().split("T")[0] : null),
+      // Left blank when unknown: the year becomes part of the member ID.
+      member_since: input.memberSince?.trim() || null,
     })
     .select(personSelect)
     .single();
@@ -254,10 +252,6 @@ export async function createPerson(
       : isProspect
         ? "First-time Attendee"
         : "Follow-up");
-  const isMemberType =
-    membershipType === "Member" ||
-    membershipType === "Volunteer Worker" ||
-    membershipType === "Worker";
 
   const { data: person, error: personError } = await supabase
     .from("people")
@@ -277,9 +271,8 @@ export async function createPerson(
       membership_type: membershipType,
       evangelism_stage: evangelismStage,
       first_attendance: input.firstAttendance?.trim() || null,
-      member_since:
-        input.memberSince?.trim() ||
-        (isMemberType ? new Date().toISOString().split("T")[0] : null),
+      // Left blank when unknown: the year becomes part of the member ID.
+      member_since: input.memberSince?.trim() || null,
     })
     .select(personSelect)
     .single();
@@ -327,6 +320,8 @@ export async function updatePerson(
   if (input.memberSince !== undefined) {
     updates.member_since = input.memberSince.trim() || null;
   }
+  // The database replaces this with the real ID.
+  if (input.createMemberId) updates.member_id = "requested";
   if (input.joinDate !== undefined) {
     updates.join_date = input.joinDate.trim() || null;
   }

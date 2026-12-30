@@ -10,6 +10,7 @@ function person(
 ): Person {
   return {
     id,
+    memberId: "",
     firstName: id,
     middleName: "",
     lastName: "Person",
@@ -50,5 +51,18 @@ describe("filterPeople", () => {
       "membership-prospect",
       "flagged-prospect",
     ]);
+  });
+
+  it("finds a person by the member ID on their card", () => {
+    const result = filterPeople(
+      [
+        { ...person("kevin", "Member", false), memberId: "ELGC26001" },
+        { ...person("maria", "Member", false), memberId: "ELGC26002" },
+      ],
+      { ...DEFAULT_PEOPLE_FILTERS, search: "elgc26002" },
+      new Map(),
+    );
+
+    expect(result.map(entry => entry.id)).toEqual(["maria"]);
   });
 });

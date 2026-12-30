@@ -69,6 +69,7 @@ type PersonDetailTabsProps = {
   hasHousehold: boolean;
   inFamilyHousehold: boolean;
   onHouseholdAssignClick: () => void;
+  onCreateMemberId: () => void;
   ministriesList: (WorkMinistryMember & {
     ministry?: WorkMinistry;
     team?: WorkMinistryTeam;
@@ -151,6 +152,7 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
     hasHousehold,
     inFamilyHousehold,
     onHouseholdAssignClick,
+    onCreateMemberId,
     ministriesList,
     onAssignMinistryClick,
     lifeGroups,
@@ -236,6 +238,7 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
           hasHousehold={hasHousehold}
           inFamilyHousehold={inFamilyHousehold}
           onHouseholdAssignClick={onHouseholdAssignClick}
+          onCreateMemberId={onCreateMemberId}
           lifeGroups={lifeGroups}
           cellGroup={cellGroup}
         />

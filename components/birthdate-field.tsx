@@ -73,6 +73,8 @@ export interface BirthdateFieldProps {
   className?: string;
   showLabel?: boolean;
   selectClassName?: string;
+  /** Accepts a year by itself: a missing month or day is saved as the first. */
+  yearOnly?: boolean;
 }
 
 export function BirthdateField({
@@ -87,6 +89,7 @@ export function BirthdateField({
   className,
   showLabel = true,
   selectClassName = "rounded-xl",
+  yearOnly = false,
 }: BirthdateFieldProps) {
   const baseId = useId();
   const fieldId = id ?? baseId;
@@ -113,7 +116,9 @@ export function BirthdateField({
     [maxDays],
   );
 
-  const isoValue = toIsoDate(month, day, year);
+  const toValue = (m: string, d: string, y: string) =>
+    yearOnly ? toIsoDate(m || "1", d || "1", y) : toIsoDate(m, d, y);
+  const isoValue = toValue(month, day, year);
 
   useEffect(() => {
     if (day && parseInt(day, 10) > maxDays) {
@@ -122,7 +127,7 @@ export function BirthdateField({
   }, [day, maxDays]);
 
   const emitChange = (m: string, d: string, y: string) => {
-    onChange?.(toIsoDate(m, d, y));
+    onChange?.(toValue(m, d, y));
   };
 
   const handleMonthChange = (next: string) => {

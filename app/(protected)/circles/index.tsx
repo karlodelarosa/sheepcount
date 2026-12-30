@@ -376,7 +376,7 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
                   aria-label="Search accounts"
                   value={query}
                   onChange={event => setQuery(event.target.value)}
-                  placeholder="Search name, Member ID, or group"
+                  placeholder="Search name, username, or group"
                   className="pl-8"
                 />
               </div>
@@ -393,7 +393,7 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Person</TableHead>
-                      <TableHead>Member ID</TableHead>
+                      <TableHead>Username</TableHead>
                       <TableHead>Cell group</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Actions</TableHead>

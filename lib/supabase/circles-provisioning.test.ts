@@ -213,12 +213,12 @@ describe("resetting a Circles password", () => {
     [
       "people who use their own email",
       { link: { ...kevinLink, account_kind: "existing" } },
-      "Only accounts with a Member ID",
+      "Only accounts with a username",
     ],
     [
       "a link pointing at someone else's login",
       { link: kevinLink, loginEmail: "victim@example.test" },
-      "does not match its Member ID",
+      "does not match its username",
     ],
   ])("refuses %s", async (_label, options, message) => {
     const { clients, auth } = setup(options);

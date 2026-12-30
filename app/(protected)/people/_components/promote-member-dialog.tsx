@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,13 +12,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { UserCheck } from "lucide-react";
+import { MemberSinceField } from "./member-since-field";
 
 interface PromoteMemberDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   personName: string;
   nextStepLabel: string;
-  onConfirm: () => void;
+  /** True when this step makes them a member and no date is recorded. */
+  askMemberSince: boolean;
+  onConfirm: (memberSince?: string) => void;
 }
 
 export function PromoteMemberDialog({
@@ -25,8 +29,15 @@ export function PromoteMemberDialog({
   onOpenChange,
   personName,
   nextStepLabel,
+  askMemberSince,
   onConfirm,
 }: PromoteMemberDialogProps) {
+  const [memberSince, setMemberSince] = useState("");
+
+  useEffect(() => {
+    if (open) setMemberSince("");
+  }, [open]);
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="rounded-2xl">
@@ -41,10 +52,11 @@ export function PromoteMemberDialog({
             their membership type in your directory.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {askMemberSince && <MemberSinceField onChange={setMemberSince} />}
         <AlertDialogFooter>
           <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={onConfirm}
+            onClick={() => onConfirm(askMemberSince ? memberSince : undefined)}
             className="rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)] focus-visible:ring-[var(--accent-color)]"
           >
             Promote to {nextStepLabel}

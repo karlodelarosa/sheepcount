@@ -42,6 +42,7 @@ function person(
 ): Person {
   return {
     id,
+    memberId: "",
     firstName,
     middleName: "",
     lastName,

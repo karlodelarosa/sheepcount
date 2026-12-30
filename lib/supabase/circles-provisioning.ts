@@ -5,7 +5,7 @@ import type {
   CirclesAccountResult,
 } from "@/lib/supabase/circles-accounts";
 
-/** Circles signs Member IDs in with this hidden email domain. */
+/** Circles signs usernames in with this hidden email domain. */
 const MEMBER_LOGIN_DOMAIN = "members.circles.elgchurch.com";
 const MAX_ID_ATTEMPTS = 99;
 
@@ -83,7 +83,7 @@ async function createLogin(
     if (!error) return { loginId, userId: data.user.id };
     if (error.code !== "email_exists") throw error;
   }
-  throw new CirclesAccountError("A unique Member ID could not be generated.");
+  throw new CirclesAccountError("A unique username could not be generated.");
 }
 
 async function createAccount(
@@ -130,7 +130,7 @@ async function createAccount(
     last_password_reset_at: new Date().toISOString(),
   });
   if (link.error) {
-    // A login nobody is linked to would only block its Member ID.
+    // A login nobody is linked to would only block its username.
     await admin.auth.admin.deleteUser(userId);
     throw link.error;
   }
@@ -150,7 +150,7 @@ async function resetPassword(
   if (link.error) throw link.error;
   if (link.data?.account_kind !== "generated" || !link.data.login_id) {
     throw new CirclesAccountError(
-      "Only accounts with a Member ID can be reset here.",
+      "Only accounts with a username can be reset here.",
     );
   }
 
@@ -160,7 +160,7 @@ async function resetPassword(
   if (login.error) throw login.error;
   if (login.data.user.email !== loginEmail(link.data.login_id)) {
     throw new CirclesAccountError(
-      "This account does not match its Member ID, so it was not reset.",
+      "This account does not match its username, so it was not reset.",
     );
   }
 

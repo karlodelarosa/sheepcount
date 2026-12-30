@@ -4,7 +4,7 @@ export type CirclesAccount = {
   id: string;
   personId: string;
   status: "active" | "inactive";
-  /** "generated" signs in with a Member ID, "existing" with their own email. */
+  /** "generated" signs in with a username, "existing" with their own email. */
   kind: "generated" | "existing";
   loginId: string | null;
   mustChangePassword: boolean;
@@ -86,7 +86,8 @@ export function formatCirclesCredentials(
   circlesUrl: string,
 ) {
   return [
-    `Circles Member ID: ${loginId}`,
+    // The Circles sign-in form calls this field "Email or Member ID".
+    `Circles username (enter under "Email or Member ID"): ${loginId}`,
     `Temporary password: ${temporaryPassword}`,
     `Sign in: ${circlesUrl}/sign-in`,
   ].join("\n");

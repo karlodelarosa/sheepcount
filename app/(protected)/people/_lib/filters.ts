@@ -114,6 +114,7 @@ export function filterPeople(
     if (searchLower) {
       const haystack = [
         person.name,
+        person.memberId,
         person.phone,
         person.socialContact,
         person.householdName,

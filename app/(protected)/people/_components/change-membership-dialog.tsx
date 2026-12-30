@@ -21,17 +21,24 @@ import {
 import { Loader2, Sparkles } from "lucide-react";
 import {
   getMembershipDisplayLabel,
+  isMemberType,
   MEMBERSHIP_TYPE_OPTIONS,
 } from "@/lib/membership-path";
 import type { MembershipType } from "@/lib/people";
+import { MemberSinceField } from "./member-since-field";
 
 interface ChangeMembershipDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   personName: string;
   currentMembershipType: MembershipType;
+  memberSince: string;
   visitDate?: string;
-  onConfirm: (membershipType: MembershipType) => void | Promise<void>;
+  /** memberSince is passed only when this change makes them a member. */
+  onConfirm: (
+    membershipType: MembershipType,
+    memberSince?: string,
+  ) => void | Promise<void>;
   isSaving?: boolean;
 }
 
@@ -40,6 +47,7 @@ export function ChangeMembershipDialog({
   onOpenChange,
   personName,
   currentMembershipType,
+  memberSince,
   visitDate,
   onConfirm,
   isSaving = false,
@@ -47,10 +55,12 @@ export function ChangeMembershipDialog({
   const [membershipType, setMembershipType] = useState<MembershipType>(
     currentMembershipType,
   );
+  const [newMemberSince, setNewMemberSince] = useState("");
 
   useEffect(() => {
     if (open) {
       setMembershipType(currentMembershipType);
+      setNewMemberSince("");
     }
   }, [open, currentMembershipType]);
 
@@ -59,6 +69,10 @@ export function ChangeMembershipDialog({
     visitDate,
   );
   const hasChange = membershipType !== currentMembershipType;
+  const askMemberSince =
+    isMemberType(membershipType) &&
+    !isMemberType(currentMembershipType) &&
+    !memberSince;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -100,6 +114,14 @@ export function ChangeMembershipDialog({
               </SelectContent>
             </Select>
           </div>
+
+          {askMemberSince && (
+            <MemberSinceField
+              defaultValue={newMemberSince}
+              onChange={setNewMemberSince}
+              disabled={isSaving}
+            />
+          )}
         </div>
 
         <DialogFooter>
@@ -115,7 +137,12 @@ export function ChangeMembershipDialog({
           <Button
             type="button"
             disabled={isSaving || !hasChange}
-            onClick={() => void onConfirm(membershipType)}
+            onClick={() =>
+              void onConfirm(
+                membershipType,
+                askMemberSince ? newMemberSince : undefined,
+              )
+            }
             className="rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)] focus-visible:ring-[var(--accent-color)]"
           >
             {isSaving ? (

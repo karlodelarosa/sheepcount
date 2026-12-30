@@ -31,6 +31,11 @@ export function isMembershipPathType(
   return (MEMBERSHIP_PATH as readonly string[]).includes(type);
 }
 
+/** Member, Volunteer, and Worker all count as church members. */
+export function isMemberType(type: MembershipType): boolean {
+  return getMembershipPathIndex(type) >= MEMBERSHIP_PATH.indexOf("Member");
+}
+
 export function getMembershipPathIndex(type: MembershipType): number {
   const index = MEMBERSHIP_PATH.indexOf(type as MembershipPathType);
   return index === -1 ? -1 : index;

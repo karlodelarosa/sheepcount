@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -308,8 +309,7 @@ export function PersonDetails({
         ((formData.get("birthdate") as string) || "").trim() || undefined,
       firstAttendance:
         ((formData.get("firstAttendance") as string) || "").trim() || undefined,
-      memberSince:
-        ((formData.get("memberSince") as string) || "").trim() || undefined,
+      memberSince: ((formData.get("memberSince") as string) || "").trim(),
       email: (formData.get("email") as string) || "",
       gender: editGender || null,
       role: editRole,
@@ -325,6 +325,23 @@ export function PersonDetails({
       setConfirmEditOpen(false);
       setPendingUpdate(null);
       setIsEditing(false);
+    }
+  };
+
+  const handleCreateMemberId = async () => {
+    const updated = await updatePerson(
+      personId,
+      { createMemberId: true },
+      { quiet: true },
+    );
+    if (!updated) return;
+    if (updated.memberId) {
+      toast.success(`Member ID ${updated.memberId} created`);
+    } else {
+      toast.error("Member ID not created", {
+        description:
+          "Check that “Member since” is not in the future. If it is correct, member IDs are not set up for this church yet.",
+      });
     }
   };
 
@@ -530,6 +547,7 @@ export function PersonDetails({
         <div className="flex-1 min-w-0 space-y-5 w-full">
           <PersonProfileHero
             name={person.name}
+            memberId={person.memberId}
             gender={person.gender}
             age={person.age}
             status={person.status}
@@ -597,6 +615,7 @@ export function PersonDetails({
             hasHousehold={hasHousehold}
             inFamilyHousehold={inFamilyHousehold}
             onHouseholdAssignClick={() => setHouseholdOpen(true)}
+            onCreateMemberId={() => void handleCreateMemberId()}
             ministriesList={ministriesList}
             onAssignMinistryClick={() => setAssignOpen(true)}
             lifeGroups={lifeGroups}
@@ -637,10 +656,14 @@ export function PersonDetails({
         onOpenChange={setChangeMembershipOpen}
         personName={person.name}
         currentMembershipType={person.membershipType}
+        memberSince={person.memberSince}
         visitDate={visitDate}
         isSaving={isSaving}
-        onConfirm={async membershipType => {
-          const updated = await updatePerson(personId, { membershipType });
+        onConfirm={async (membershipType, memberSince) => {
+          const updated = await updatePerson(personId, {
+            membershipType,
+            ...(memberSince !== undefined ? { memberSince } : {}),
+          });
           if (updated) setChangeMembershipOpen(false);
         }}
       />
@@ -654,8 +677,11 @@ export function PersonDetails({
             ? MEMBERSHIP_PATH_LABELS[nextMembershipStep]
             : "Next step"
         }
-        onConfirm={() => {
-          void promoteAlongPath(personId).then(() => setPromoteOpen(false));
+        askMemberSince={nextMembershipStep === "Member" && !person.memberSince}
+        onConfirm={memberSince => {
+          void promoteAlongPath(personId, memberSince).then(() =>
+            setPromoteOpen(false),
+          );
         }}
       />
 

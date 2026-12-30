@@ -23,12 +23,14 @@ import {
 import { ChevronDown, Loader2, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+  isMemberType,
   MEMBERSHIP_PATH,
   MEMBERSHIP_PATH_DESCRIPTIONS,
   MEMBERSHIP_PATH_LABELS,
   type MembershipPathType,
 } from "@/lib/membership-path";
 import type { AddPersonInput, PersonGender } from "@/lib/people";
+import { MemberSinceField } from "./member-since-field";
 
 interface AddPersonDialogProps {
   open: boolean;
@@ -87,6 +89,7 @@ export function AddPersonDialog({
       birthdate: birthdate || undefined,
       firstAttendance:
         (formData.get("firstAttendance") as string)?.trim() || undefined,
+      memberSince: (formData.get("memberSince") as string)?.trim() || undefined,
       gender: gender || null,
       membershipType,
     };
@@ -189,6 +192,13 @@ export function AddPersonDialog({
               />
             </div>
           </div>
+
+          {isMemberType(membershipType) && (
+            <MemberSinceField
+              key={`${formKey}-member-since`}
+              disabled={isSaving}
+            />
+          )}
 
           <div className="grid gap-2">
             <Label htmlFor="phone">

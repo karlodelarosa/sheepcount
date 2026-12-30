@@ -6,6 +6,7 @@ import {
   Calendar,
   CalendarCheck,
   Home,
+  IdCard,
   Mail,
   Network,
   Phone,
@@ -30,6 +31,7 @@ import {
 import {
   getMembershipDisplayColor,
   getMembershipDisplayLabel,
+  isMemberType,
   getPersonVisitDate,
 } from "@/lib/membership-path";
 import type { Household, Person, PersonGender } from "@/lib/people";
@@ -38,6 +40,7 @@ import { cn } from "@/lib/utils";
 import type { PersonPastoralStatus } from "../_lib/person-pastoral-status";
 import { DetailRow, panelCard, SectionHeader } from "./person-detail-ui";
 import { PersonHouseholdSection } from "./person-household-section";
+import { MemberSinceField } from "./member-since-field";
 import { PersonPastoralAlert } from "./person-pastoral-alert";
 
 type PersonOverviewSectionProps = {
@@ -58,6 +61,7 @@ type PersonOverviewSectionProps = {
   hasHousehold: boolean;
   inFamilyHousehold: boolean;
   onHouseholdAssignClick: () => void;
+  onCreateMemberId: () => void;
   lifeGroups: Array<{
     id: string;
     group?: { name: string; description?: string };
@@ -74,6 +78,34 @@ function formatDate(value?: string) {
 
 function MissingValue({ children = "Not provided" }: { children?: string }) {
   return <span className="font-normal text-muted-foreground">{children}</span>;
+}
+
+function MissingMemberId({
+  person,
+  isSaving,
+  onCreate,
+}: {
+  person: Person;
+  isSaving: boolean;
+  onCreate: () => void;
+}) {
+  if (!isMemberType(person.membershipType)) {
+    return <MissingValue>Given when they become a member</MissingValue>;
+  }
+  if (!person.memberSince) {
+    return <MissingValue>Add “Member since” to create it</MissingValue>;
+  }
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={isSaving}
+      onClick={onCreate}
+    >
+      Create ID for {person.memberSince.slice(0, 4)}
+    </Button>
+  );
 }
 
 export function PersonOverviewSection({
@@ -94,6 +126,7 @@ export function PersonOverviewSection({
   hasHousehold,
   inFamilyHousehold,
   onHouseholdAssignClick,
+  onCreateMemberId,
   lifeGroups,
   cellGroup,
 }: PersonOverviewSectionProps) {
@@ -203,12 +236,10 @@ export function PersonOverviewSection({
                     />
                   </div>
                   <div>
-                    <BirthdateField
+                    <MemberSinceField
                       key={`${personId}-${isEditing}-member-since`}
-                      name="memberSince"
-                      label="Member since"
                       defaultValue={person.memberSince}
-                      showLabel
+                      memberId={person.memberId}
                     />
                   </div>
                   <div className="grid gap-2">
@@ -359,9 +390,24 @@ export function PersonOverviewSection({
                   <MissingValue>Not assigned</MissingValue>
                 )}
               </DetailRow>
+              <DetailRow icon={IdCard} label="Member ID">
+                {person.memberId ? (
+                  <span className="font-mono">{person.memberId}</span>
+                ) : (
+                  <MissingMemberId
+                    person={person}
+                    isSaving={isSaving}
+                    onCreate={onCreateMemberId}
+                  />
+                )}
+              </DetailRow>
               <DetailRow icon={CalendarCheck} label="Member since">
                 {formatDate(person.memberSince) || (
-                  <MissingValue>Not a member yet</MissingValue>
+                  <MissingValue>
+                    {isMemberType(person.membershipType)
+                      ? "Not recorded"
+                      : "Not a member yet"}
+                  </MissingValue>
                 )}
               </DetailRow>
               <DetailRow icon={Calendar} label="First attendance">

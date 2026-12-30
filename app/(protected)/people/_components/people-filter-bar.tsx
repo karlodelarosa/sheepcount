@@ -81,7 +81,7 @@ export function PeopleFilterBar({
           <Input
             type="search"
             aria-label="Search people"
-            placeholder="Search name, phone, email, or household..."
+            placeholder="Search name, member ID, phone, email, or household..."
             value={search}
             onChange={event => onSearchChange(event.target.value)}
             className="h-10 border-0 bg-transparent px-0 text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"

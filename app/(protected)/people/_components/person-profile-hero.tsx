@@ -54,6 +54,7 @@ function ProfileQuickStats({ items }: { items: QuickStat[] }) {
 
 type PersonProfileHeroProps = {
   name: string;
+  memberId: string;
   gender?: string | null;
   age: number;
   status: string;
@@ -78,6 +79,7 @@ type PersonProfileHeroProps = {
 
 export function PersonProfileHero({
   name,
+  memberId,
   gender,
   age,
   status,
@@ -122,6 +124,14 @@ export function PersonProfileHero({
               <span className="shrink-0 text-sm text-muted-foreground">
                 {gender || "Gender not specified"} · {age} years old
               </span>
+              {memberId && (
+                <span
+                  className="shrink-0 font-mono text-sm font-medium text-foreground"
+                  title="Member ID"
+                >
+                  {memberId}
+                </span>
+              )}
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <Badge
