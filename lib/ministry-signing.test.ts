@@ -4,7 +4,7 @@ import {
   createSigning,
   formatSigningDate,
   getMinistrySigningStatus,
-  getSigningOptions,
+  getSigningUntil,
   type MinistrySigning,
 } from "./ministry-signing";
 
@@ -40,7 +40,7 @@ describe("ministry signing", () => {
   });
   it("makes someone a member again when they sign late", () => {
     const august = new Date(2028, 7, 15);
-    const renewed = createSigning(getSigningOptions(august)[0], august);
+    const renewed = createSigning(getSigningUntil(august), august);
     expect(renewed).toEqual({
       memberUntil: "2028-12-31",
       signedOn: "2028-08-15",
@@ -48,13 +48,19 @@ describe("ministry signing", () => {
     });
     expect(getMinistrySigningStatus(renewed, august)).toBe("signed");
   });
-  it("offers next year first in December only", () => {
-    expect(getSigningOptions(new Date(2026, 11, 29))).toEqual([
-      "2027-12-31",
-      "2026-12-31",
-    ]);
-    expect(getSigningOptions(new Date(2027, 0, 1))).toEqual(["2027-12-31"]);
-    expect(getSigningOptions(new Date(2027, 10, 30))).toEqual(["2027-12-31"]);
+  it("signs for next year throughout December, otherwise this year", () => {
+    expect(getSigningUntil(new Date(2026, 10, 30, 23, 59))).toBe("2026-12-31");
+    expect(getSigningUntil(new Date(2026, 11, 1))).toBe("2027-12-31");
+    expect(getSigningUntil(new Date(2026, 11, 31, 23, 59))).toBe("2027-12-31");
+    expect(getSigningUntil(new Date(2027, 0, 1))).toBe("2027-12-31");
+  });
+  it("counts someone who signs in December as a member right away", () => {
+    const december = new Date(2026, 11, 30);
+    const signedNow = createSigning(getSigningUntil(december), december);
+    expect(getMinistrySigningStatus(signedNow, december)).toBe("signed");
+    expect(getMinistrySigningStatus(signedNow, new Date(2027, 11, 31))).toBe(
+      "signed",
+    );
   });
   it("counts everyone unsigned as a volunteer", () => {
     expect(

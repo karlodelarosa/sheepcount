@@ -13,7 +13,7 @@ import {
   createSigning,
   formatSigningDate,
   getMinistrySigningStatus,
-  getSigningOptions,
+  getSigningUntil,
   MINISTRY_SIGNING_COLORS,
   MINISTRY_SIGNING_LABELS,
 } from "@/lib/ministry-signing";
@@ -32,9 +32,8 @@ export function MinistrySigningMenu({
   const apply = useSigningActions();
   const status = getMinistrySigningStatus(member);
   const label = MINISTRY_SIGNING_LABELS[status];
-  const options = getSigningOptions().filter(
-    until => status !== "signed" || until > (member.memberUntil ?? ""),
-  );
+  const until = getSigningUntil();
+  const canSign = status !== "signed" || until > (member.memberUntil ?? "");
 
   return (
     <DropdownMenu>
@@ -52,9 +51,8 @@ export function MinistrySigningMenu({
         <ChevronDown className="size-3.5 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {options.map(until => (
+        {canSign && (
           <DropdownMenuItem
-            key={until}
             onClick={() =>
               void apply(
                 [member],
@@ -65,10 +63,10 @@ export function MinistrySigningMenu({
           >
             Signed until {formatSigningDate(until)}
           </DropdownMenuItem>
-        ))}
+        )}
         {status === "signed" ? (
           <>
-            {options.length > 0 && <DropdownMenuSeparator />}
+            {canSign && <DropdownMenuSeparator />}
             <DropdownMenuItem
               onClick={() =>
                 void apply(

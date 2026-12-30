@@ -52,13 +52,12 @@ export function isSignedMinistryMember(
 }
 
 /**
- * Year-end dates someone can sign until. In December next year comes first,
- * because signing for the current year would expire within days.
+ * The year-end date a new signing lasts until. Signing in December counts for
+ * next year, because the current year is about to be renewed.
  */
-export function getSigningOptions(today = new Date()): string[] {
-  const year = today.getFullYear();
-  const current = `${year}-12-31`;
-  return today.getMonth() === 11 ? [`${year + 1}-12-31`, current] : [current];
+export function getSigningUntil(today = new Date()): string {
+  const isDecember = today.getMonth() === 11;
+  return `${today.getFullYear() + (isDecember ? 1 : 0)}-12-31`;
 }
 
 export function createSigning(

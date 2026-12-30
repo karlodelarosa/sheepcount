@@ -37,7 +37,7 @@ import {
   countSigned,
   createSigning,
   formatSigningDate,
-  getSigningOptions,
+  getSigningUntil,
   isSignedMinistryMember,
 } from "@/lib/ministry-signing";
 import { usePeople } from "@/lib/people";
@@ -272,13 +272,14 @@ export function MinistryMembersPanel({
       : !workMinistryTeamRoles.some(option =>
           teams.some(team => team.id === option.teamId),
         ));
-  async function signSelected(until: string) {
+  const signingUntil = getSigningUntil();
+  async function signSelected() {
     const count = selectedVolunteers.length;
     if (
       await applySigning(
         selectedVolunteers,
-        createSigning(until),
-        `${count} ${count === 1 ? "person" : "people"} signed until ${formatSigningDate(until)}`,
+        createSigning(signingUntil),
+        `${count} ${count === 1 ? "person" : "people"} signed until ${formatSigningDate(signingUntil)}`,
       )
     )
       setSelected([]);
@@ -498,21 +499,16 @@ export function MinistryMembersPanel({
                       </span>
                     </h3>
                     {selectable && selectedVolunteers.length > 0 && (
-                      <div className="ml-auto flex flex-wrap gap-2">
-                        {getSigningOptions().map((until, index) => (
-                          <Button
-                            key={until}
-                            size="sm"
-                            variant={index === 0 ? "accent" : "outline"}
-                            className={index === 0 ? "" : "text-foreground"}
-                            disabled={isSaving}
-                            onClick={() => void signSelected(until)}
-                          >
-                            Sign {selectedVolunteers.length} until{" "}
-                            {formatSigningDate(until)}
-                          </Button>
-                        ))}
-                      </div>
+                      <Button
+                        size="sm"
+                        variant="accent"
+                        className="ml-auto"
+                        disabled={isSaving}
+                        onClick={() => void signSelected()}
+                      >
+                        Sign {selectedVolunteers.length} until{" "}
+                        {formatSigningDate(signingUntil)}
+                      </Button>
                     )}
                   </div>
                   {section.members.length === 0 && (
