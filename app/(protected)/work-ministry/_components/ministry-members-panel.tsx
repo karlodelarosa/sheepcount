@@ -217,7 +217,7 @@ export function MinistryMembersPanel({
       count: members.filter(member => member.teamId === team.id).length,
     })),
     ...(unassigned.length
-      ? [{ id: "unassigned", name: "Unassigned", count: unassigned.length }]
+      ? [{ id: "unassigned", name: "No team yet", count: unassigned.length }]
       : []),
   ];
   const filtered = members.filter(member =>
