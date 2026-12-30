@@ -29,6 +29,7 @@ const routeTitles: Record<string, string> = {
   profile: "Profile",
   prospect: "Prospects",
   "audit-trail": "Audit Trail",
+  circles: "Circles",
 };
 
 function getPageTitle(pathname: string) {

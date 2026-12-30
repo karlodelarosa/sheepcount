@@ -7,6 +7,7 @@ import { WelcomeMessage } from "./_components/welcome-message";
 import { UserDropdown } from "./_components/user-dropdown";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { NotificationDropdown } from "./_components/notification";
+import { CirclesButton } from "./_components/circles-button";
 import { AuditTrailButton } from "./_components/audit-trail-button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -59,6 +60,8 @@ export function TopBar() {
         <WelcomeMessage />
 
         <div className="flex items-center gap-1.5">
+          <CirclesButton />
+
           {/* Dark Mode Toggle */}
           <ThemeSwitcher />
 
