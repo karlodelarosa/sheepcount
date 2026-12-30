@@ -438,6 +438,8 @@ export function WorkersView() {
                 icon: Plus,
                 onClick: () => setIsAddCandidateOpen(true),
                 disabled: !config,
+                disabledTooltip:
+                  "Configure an onboarding program first to add candidates.",
               }
             : undefined
         }

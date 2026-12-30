@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 type DirectoryTitleAction = {
@@ -9,6 +14,7 @@ type DirectoryTitleAction = {
   icon?: LucideIcon;
   onClick: () => void;
   disabled?: boolean;
+  disabledTooltip?: string;
 };
 
 export type DirectoryTitleCardProps = {
@@ -42,6 +48,18 @@ export function DirectoryTitleCard({
 }: DirectoryTitleCardProps) {
   const ActionIcon = action?.icon;
   const SecondaryIcon = secondaryAction?.icon;
+  const actionButton = action ? (
+    <Button
+      type="button"
+      variant="accent"
+      onClick={action.onClick}
+      disabled={action.disabled}
+      className="min-h-11 lg:min-h-9 shrink-0 gap-2 rounded-xl px-5 shadow-sm"
+    >
+      {ActionIcon ? <ActionIcon className="size-4" aria-hidden="true" /> : null}
+      {action.label}
+    </Button>
+  ) : null;
 
   return (
     <header className="relative overflow-hidden border-b border-border/60 bg-card/40 px-1 pb-6 pt-2 lg:pb-4 sm:px-1">
@@ -77,20 +95,24 @@ export function DirectoryTitleCard({
               {secondaryAction.label}
             </Button>
           )}
-          {action ? (
-            <Button
-              type="button"
-              variant="accent"
-              onClick={action.onClick}
-              disabled={action.disabled}
-              className="min-h-11 lg:min-h-9 shrink-0 gap-2 rounded-xl px-5 shadow-sm"
-            >
-              {ActionIcon ? (
-                <ActionIcon className="size-4" aria-hidden="true" />
-              ) : null}
-              {action.label}
-            </Button>
-          ) : null}
+          {action?.disabled && action.disabledTooltip ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  tabIndex={0}
+                  role="button"
+                  aria-disabled="true"
+                  aria-label={action.label}
+                  className="inline-flex rounded-xl focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {actionButton}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{action.disabledTooltip}</TooltipContent>
+            </Tooltip>
+          ) : (
+            actionButton
+          )}
         </div>
       </div>
     </header>
