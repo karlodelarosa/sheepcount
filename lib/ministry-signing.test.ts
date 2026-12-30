@@ -12,6 +12,7 @@ const signing = (values: Partial<MinistrySigning> = {}): MinistrySigning => ({
   memberUntil: null,
   signedOn: null,
   notRenewed: false,
+  servesWhenFree: false,
   ...values,
 });
 const signed2027 = signing({
@@ -45,6 +46,7 @@ describe("ministry signing", () => {
       memberUntil: "2028-12-31",
       signedOn: "2028-08-15",
       notRenewed: false,
+      servesWhenFree: false,
     });
     expect(getMinistrySigningStatus(renewed, august)).toBe("signed");
   });
@@ -60,6 +62,26 @@ describe("ministry signing", () => {
     expect(getMinistrySigningStatus(signedNow, december)).toBe("signed");
     expect(getMinistrySigningStatus(signedNow, new Date(2027, 11, 31))).toBe(
       "signed",
+    );
+  });
+  it("shows serves when free instead of any renewal status", () => {
+    const today = new Date(2028, 0, 1);
+    const free = { ...signed2027, servesWhenFree: true };
+    expect(getMinistrySigningStatus(free, today)).toBe("when_free");
+    expect(
+      getMinistrySigningStatus(signing({ servesWhenFree: true }), today),
+    ).toBe("when_free");
+    expect(countSigned([free], today)).toEqual({ signed: 0, volunteers: 1 });
+  });
+  it("makes someone who serves when free a regular once they sign", () => {
+    const today = new Date(2027, 4, 1);
+    const signedNow = {
+      ...signing({ servesWhenFree: true }),
+      ...createSigning(getSigningUntil(today), today),
+    };
+    expect(getMinistrySigningStatus(signedNow, today)).toBe("signed");
+    expect(getMinistrySigningStatus(signedNow, new Date(2028, 0, 1))).toBe(
+      "pending",
     );
   });
   it("counts everyone unsigned as a volunteer", () => {

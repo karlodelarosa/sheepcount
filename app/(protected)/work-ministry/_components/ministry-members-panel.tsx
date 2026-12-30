@@ -239,6 +239,8 @@ export function MinistryMembersPanel({
   const selectedVolunteers = volunteers.filter(member =>
     selected.includes(member.id),
   );
+  // No form is expected from people who serve when free, so "select all" skips them.
+  const expectedToSign = volunteers.filter(member => !member.servesWhenFree);
   const totals = countSigned(members);
   const sections = [
     {
@@ -251,7 +253,7 @@ export function MinistryMembersPanel({
     {
       id: "volunteers",
       title: "Volunteers",
-      hint: "Serving, not signed",
+      hint: "Serving alongside members",
       empty: "Everyone here has signed.",
       members: volunteers,
     },
@@ -474,11 +476,11 @@ export function MinistryMembersPanel({
                   <div
                     className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2 ${softAccent}`}
                   >
-                    {selectable && section.members.length > 0 && (
+                    {selectable && expectedToSign.length > 0 && (
                       <Checkbox
-                        aria-label="Select all volunteers"
+                        aria-label="Select all volunteers expected to sign"
                         checked={
-                          selectedVolunteers.length === volunteers.length
+                          expectedToSign.every(m => selected.includes(m.id))
                             ? true
                             : selectedVolunteers.length > 0
                               ? "indeterminate"
@@ -487,7 +489,9 @@ export function MinistryMembersPanel({
                         disabled={isSaving}
                         onCheckedChange={checked =>
                           setSelected(
-                            checked === true ? volunteers.map(m => m.id) : [],
+                            checked === true
+                              ? expectedToSign.map(m => m.id)
+                              : [],
                           )
                         }
                       />

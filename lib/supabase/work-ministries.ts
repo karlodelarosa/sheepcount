@@ -39,6 +39,8 @@ export type WorkMinistryMember = {
   memberUntil: string | null;
   signedOn: string | null;
   notRenewed: boolean;
+  /** Helps whenever they are free; no membership form is expected. */
+  servesWhenFree: boolean;
 };
 
 type DbWorkMinistry = {
@@ -79,6 +81,7 @@ type DbWorkMinistryMember = {
   member_until: string | null;
   signed_on: string | null;
   not_renewed: boolean;
+  serves_when_free: boolean;
 };
 
 function toWorkMinistry(row: DbWorkMinistry): WorkMinistry {
@@ -128,6 +131,7 @@ function toWorkMinistryMember(row: DbWorkMinistryMember): WorkMinistryMember {
     memberUntil: row.member_until,
     signedOn: row.signed_on,
     notRenewed: row.not_renewed,
+    servesWhenFree: row.serves_when_free,
   };
 }
 
@@ -201,7 +205,7 @@ export async function fetchWorkMinistryMembers(
   const { data, error } = await supabase
     .from("work_ministry_members")
     .select(
-      "id, work_ministry_id, person_id, team_id, role, service_role, assigned_date, member_until, signed_on, not_renewed, work_ministries!inner(organization_id)",
+      "id, work_ministry_id, person_id, team_id, role, service_role, assigned_date, member_until, signed_on, not_renewed, serves_when_free, work_ministries!inner(organization_id)",
     )
     .eq("work_ministries.organization_id", organizationId);
 
@@ -467,7 +471,7 @@ export async function addWorkMinistryMember(
       service_role: options?.serviceRole?.trim() ?? "",
     })
     .select(
-      "id, work_ministry_id, person_id, team_id, role, service_role, assigned_date, member_until, signed_on, not_renewed",
+      "id, work_ministry_id, person_id, team_id, role, service_role, assigned_date, member_until, signed_on, not_renewed, serves_when_free",
     )
     .single();
 
@@ -495,7 +499,7 @@ export async function updateWorkMinistryMember(
     .update(payload)
     .eq("id", membershipId)
     .select(
-      "id, work_ministry_id, person_id, team_id, role, service_role, assigned_date, member_until, signed_on, not_renewed",
+      "id, work_ministry_id, person_id, team_id, role, service_role, assigned_date, member_until, signed_on, not_renewed, serves_when_free",
     )
     .single();
 
@@ -506,7 +510,10 @@ export async function updateWorkMinistryMember(
 export async function updateMinistrySigning(
   supabase: SupabaseClient,
   membershipIds: string[],
-  signing: Pick<WorkMinistryMember, "memberUntil" | "signedOn" | "notRenewed">,
+  signing: Pick<
+    WorkMinistryMember,
+    "memberUntil" | "signedOn" | "notRenewed" | "servesWhenFree"
+  >,
 ): Promise<void> {
   const { data, error } = await supabase
     .from("work_ministry_members")
@@ -514,6 +521,7 @@ export async function updateMinistrySigning(
       member_until: signing.memberUntil,
       signed_on: signing.signedOn,
       not_renewed: signing.notRenewed,
+      serves_when_free: signing.servesWhenFree,
     })
     .in("id", membershipIds)
     .select("id");

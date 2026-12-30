@@ -71,7 +71,12 @@ export function MinistrySigningMenu({
               onClick={() =>
                 void apply(
                   [member],
-                  { memberUntil: null, signedOn: null, notRenewed: false },
+                  {
+                    memberUntil: null,
+                    signedOn: null,
+                    notRenewed: false,
+                    servesWhenFree: false,
+                  },
                   `Signing removed for ${personName}`,
                 )
               }
@@ -89,18 +94,39 @@ export function MinistrySigningMenu({
                   {
                     memberUntil: member.memberUntil,
                     signedOn: member.signedOn,
-                    notRenewed: !member.notRenewed,
+                    notRenewed: false,
+                    servesWhenFree: !member.servesWhenFree,
                   },
-                  member.notRenewed
-                    ? `${personName} is no longer marked as not renewed`
-                    : `${personName} marked as not renewed`,
+                  member.servesWhenFree
+                    ? `${personName} is a regular again`
+                    : `${personName} serves when free`,
                 )
               }
             >
-              {member.notRenewed
-                ? "Clear “Not renewed”"
-                : "Mark as not renewed"}
+              {member.servesWhenFree ? "Change to regular" : "Serves when free"}
             </DropdownMenuItem>
+            {!member.servesWhenFree && (
+              <DropdownMenuItem
+                onClick={() =>
+                  void apply(
+                    [member],
+                    {
+                      memberUntil: member.memberUntil,
+                      signedOn: member.signedOn,
+                      notRenewed: !member.notRenewed,
+                      servesWhenFree: false,
+                    },
+                    member.notRenewed
+                      ? `${personName} is no longer marked as not renewed`
+                      : `${personName} marked as not renewed`,
+                  )
+                }
+              >
+                {member.notRenewed
+                  ? "Clear “Not renewed”"
+                  : "Mark as not renewed"}
+              </DropdownMenuItem>
+            )}
           </>
         )}
       </DropdownMenuContent>

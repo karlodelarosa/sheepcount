@@ -2,17 +2,19 @@ import type { WorkMinistryMember } from "@/lib/supabase/work-ministries";
 
 export type MinistrySigning = Pick<
   WorkMinistryMember,
-  "memberUntil" | "signedOn" | "notRenewed"
+  "memberUntil" | "signedOn" | "notRenewed" | "servesWhenFree"
 >;
 
 export type MinistrySigningStatus =
   | "signed"
+  | "when_free"
   | "pending"
   | "not_renewed"
   | "unrecorded";
 
 export const MINISTRY_SIGNING_LABELS: Record<MinistrySigningStatus, string> = {
   signed: "Signed",
+  when_free: "Serves when free",
   pending: "Pending renewal",
   not_renewed: "Not renewed",
   unrecorded: "No signing recorded",
@@ -21,6 +23,7 @@ export const MINISTRY_SIGNING_LABELS: Record<MinistrySigningStatus, string> = {
 export const MINISTRY_SIGNING_COLORS: Record<MinistrySigningStatus, string> = {
   signed:
     "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
+  when_free: "bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200",
   pending: "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
   not_renewed: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
   unrecorded: "bg-slate-100 text-slate-700 dark:bg-zinc-700 dark:text-zinc-200",
@@ -40,6 +43,7 @@ export function getMinistrySigningStatus(
 ): MinistrySigningStatus {
   if (signing.memberUntil && signing.memberUntil >= toDateString(today))
     return "signed";
+  if (signing.servesWhenFree) return "when_free";
   if (signing.notRenewed) return "not_renewed";
   return signing.memberUntil ? "pending" : "unrecorded";
 }
@@ -64,7 +68,12 @@ export function createSigning(
   memberUntil: string,
   today = new Date(),
 ): MinistrySigning {
-  return { memberUntil, signedOn: toDateString(today), notRenewed: false };
+  return {
+    memberUntil,
+    signedOn: toDateString(today),
+    notRenewed: false,
+    servesWhenFree: false,
+  };
 }
 
 export function countSigned(

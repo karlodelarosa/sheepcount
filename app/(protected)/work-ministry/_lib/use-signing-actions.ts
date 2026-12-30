@@ -16,9 +16,9 @@ export function useSigningActions() {
     message: string,
   ): Promise<boolean> {
     const previous = members.map(
-      ({ id, memberUntil, signedOn, notRenewed }) => ({
+      ({ id, memberUntil, signedOn, notRenewed, servesWhenFree }) => ({
         membershipIds: [id],
-        signing: { memberUntil, signedOn, notRenewed },
+        signing: { memberUntil, signedOn, notRenewed, servesWhenFree },
       }),
     );
     const saved = await saveMinistrySigning([

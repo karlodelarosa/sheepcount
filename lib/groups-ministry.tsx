@@ -1077,6 +1077,7 @@ export function GroupsMinistryProvider({
           memberUntil: null,
           signedOn: null,
           notRenewed: false,
+          servesWhenFree: false,
           ministry,
           team: undefined,
         }));
