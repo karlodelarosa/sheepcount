@@ -22,18 +22,8 @@ import { PersonSelect } from "@/components/person-select";
 import { Input } from "@/components/ui/input";
 import { usePeople } from "@/lib/people";
 import { useLeadership } from "@/lib/leadership";
-
-const POSITION_OPTIONS = [
-  "Head Pastor",
-  "Secretary",
-  "Treasurer",
-  "Deacon",
-  "Elder",
-  "Trustee",
-  "Worship Team Lead",
-  "Christian Education Head",
-  "Outreach Coordinator",
-];
+import { useGroupsMinistry } from "@/lib/groups-ministry";
+import { getAdminPositionOptions } from "@/lib/admin-position-options";
 
 interface AssignAdminPositionDialogProps {
   open: boolean;
@@ -46,6 +36,8 @@ export function AssignAdminPositionDialog({
 }: AssignAdminPositionDialogProps) {
   const { people } = usePeople();
   const { assignAdminPosition, isSaving } = useLeadership();
+  const { workMinistries, hydrated: ministriesHydrated } = useGroupsMinistry();
+  const positionOptions = getAdminPositionOptions(workMinistries);
   const [formData, setFormData] = useState({
     personId: "",
     title: "",
@@ -54,6 +46,8 @@ export function AssignAdminPositionDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ministriesHydrated || !positionOptions.includes(formData.title))
+      return;
 
     const result = await assignAdminPosition({
       title: formData.title,
@@ -104,18 +98,33 @@ export function AssignAdminPositionDialog({
                   setFormData({ ...formData, title: value })
                 }
                 required
+                disabled={!ministriesHydrated || isSaving}
               >
-                <SelectTrigger className={`rounded-lg ${DualModeInputClass}`}>
-                  <SelectValue placeholder="Select position" />
+                <SelectTrigger
+                  id="position-title"
+                  aria-describedby="position-help"
+                  className={`rounded-lg ${DualModeInputClass}`}
+                >
+                  <SelectValue
+                    placeholder={
+                      ministriesHydrated
+                        ? "Select position"
+                        : "Loading positions..."
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent>
-                  {POSITION_OPTIONS.map(title => (
+                  {positionOptions.map(title => (
                     <SelectItem key={title} value={title}>
                       {title}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p id="position-help" className="text-sm text-muted-foreground">
+                Head Pastor, Secretary, and Treasurer are always available.
+                Other positions come from Work Ministry.
+              </p>
             </div>
 
             <div className="space-y-2">
@@ -175,7 +184,8 @@ export function AssignAdminPositionDialog({
               className={DualModePrimaryButtonClass}
               disabled={
                 isSaving ||
-                !formData.title ||
+                !ministriesHydrated ||
+                !positionOptions.includes(formData.title) ||
                 !formData.personId ||
                 !formData.term
               }

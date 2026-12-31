@@ -20,6 +20,17 @@ The detail page uses the global accent tokens set by the user's app Settings,
 including active tabs, filters, primary buttons, icons, and decorative surfaces.
 Stored ministry colors remain for compatibility and have no visual effect here.
 
+## Leadership position choices
+
+The Assign Administrative Position dialog keeps Head Pastor, Secretary, and
+Treasurer first. All remaining choices use the current Work Ministry names in
+their configured order. Add, rename, or remove ministries in Work Ministry to
+change these choices. Blank names and duplicate titles are omitted.
+
+Existing administrative appointments retain their saved titles. Selecting a
+ministry title here creates an administrative appointment; ministry heads and
+membership continue to be managed separately in Work Ministry.
+
 ## Database rollout
 
 Apply `20261229010000_work_ministry_setup.sql` before deploying the updated app.
