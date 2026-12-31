@@ -434,7 +434,7 @@ export function WorkersView() {
         action={
           isAdmin
             ? {
-                label: "Add candidate",
+                label: "Add Candidate",
                 icon: Plus,
                 onClick: () => setIsAddCandidateOpen(true),
                 disabled: !config,
@@ -474,7 +474,9 @@ export function WorkersView() {
         </div>
 
         <TabsContent value="onboarding" className="mt-0">
-          <WorkerOnboardingDashboard />
+          <WorkerOnboardingDashboard
+            onAddCandidate={() => setIsAddCandidateOpen(true)}
+          />
         </TabsContent>
 
         <TabsContent value="overview" className="mt-0 space-y-5">

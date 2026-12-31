@@ -1,21 +1,18 @@
 "use client";
 
-import {
-  BadgeCheck,
-  BookOpen,
-  Handshake,
-  Settings,
-  UserPlus,
-} from "lucide-react";
+import type { ReactNode } from "react";
+import { BookOpen, ChevronDown, ChevronRight, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useTraining } from "@/lib/training";
 import { useWorkerOnboarding } from "@/lib/worker-onboarding-context";
 
 export function OnboardingProgramPanels({
   onConfigure,
+  children,
 }: {
   onConfigure: () => void;
+  children: ReactNode;
 }) {
   const { courses, modules } = useTraining();
   const { config, isAdmin } = useWorkerOnboarding();
@@ -54,106 +51,126 @@ export function OnboardingProgramPanels({
   }
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[0.95fr_1.15fr]">
-      <Card className="border-slate-200/80 shadow-sm dark:border-zinc-800">
-        <CardHeader className="flex-row items-start justify-between space-y-0">
-          <div>
-            <CardTitle className="text-lg">Worker onboarding program</CardTitle>
-            <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
+    <div className="space-y-6">
+      <section className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-[var(--accent-color-border)] bg-gradient-to-br from-card to-[var(--accent-color-soft)] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="pointer-events-none absolute -bottom-40 -right-20 -z-10 h-52 w-[36rem] rounded-[50%] bg-[var(--accent-color-soft)]" />
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-color-soft)] text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
+            <BookOpen className="size-7" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold tracking-tight text-foreground">
+              Worker Onboarding Program
+            </h2>
+            <p className="mt-1 text-base font-medium text-muted-foreground">
               {course?.name ?? "Configured Training Academy course"}
             </p>
           </div>
-          {isAdmin && (
-            <Button variant="ghost" size="sm" onClick={onConfigure}>
-              <Settings className="mr-2 size-4" />
-              Change
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
-          {courseModules.length === 0 ? (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
-              This course no longer has modules. Add modules in Training
-              Academy.
-            </p>
-          ) : (
-            <ol className="divide-y divide-slate-100 dark:divide-zinc-800">
-              {courseModules.map((module, index) => (
-                <li
-                  key={module.id}
-                  className="flex gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-color-soft)] text-sm font-semibold text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-medium text-slate-950 dark:text-white">
-                      {module.name}
-                    </p>
-                    {module.description && (
-                      <p className="truncate text-sm text-slate-500 dark:text-zinc-400">
-                        {module.description}
-                      </p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </CardContent>
-      </Card>
+        </div>
+        {isAdmin && (
+          <Button
+            variant="outline"
+            onClick={onConfigure}
+            className="h-11 shrink-0 gap-2 rounded-xl bg-card px-4"
+          >
+            <Settings className="size-4" aria-hidden="true" />
+            Change Program
+          </Button>
+        )}
+      </section>
 
-      <Card className="overflow-hidden border-slate-200/80 shadow-sm dark:border-zinc-800">
-        <CardHeader>
-          <CardTitle className="text-lg">Onboarding flow</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              {
-                icon: UserPlus,
-                label: "Candidate",
-                detail: "Identified to serve",
-              },
-              { icon: BookOpen, label: "Training", detail: "Complete modules" },
-              {
-                icon: BadgeCheck,
-                label: "Approval",
-                detail: "Leadership review",
-              },
-              {
-                icon: Handshake,
-                label: "Deployment",
-                detail: "Assigned to ministry",
-              },
-            ].map((step, index) => (
-              <div key={step.label} className="text-center">
-                <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-[var(--accent-color-soft)] text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
-                  <step.icon className="size-5" aria-hidden="true" />
-                </div>
-                <p className="text-sm font-semibold text-slate-950 dark:text-white">
-                  {step.label}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">
-                  {step.detail}
-                </p>
-                <span className="sr-only">Step {index + 1} of 4</span>
-              </div>
-            ))}
-          </div>
-          <div className="rounded-xl border border-[var(--accent-color-border)] bg-[var(--accent-color-soft)] p-4">
-            <h3 className="font-semibold text-slate-950 dark:text-white">
-              Requirements for deployment
+      <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
+        <Card className="min-w-0 gap-0 rounded-2xl border-border/80 shadow-none">
+          <div className="px-5 pb-4 pt-5">
+            <h3 className="text-lg font-bold tracking-tight text-foreground">
+              Program Modules ({courseModules.length})
             </h3>
-            <ul className="mt-2 grid gap-2 text-sm text-slate-700 dark:text-zinc-300 sm:grid-cols-2">
-              <li>✓ Complete every onboarding module</li>
-              <li>✓ Meet with a ministry leader</li>
-              <li>✓ Receive administrator approval</li>
-              <li>✓ Select a ministry and role</li>
-            </ul>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The sequential topics for this onboarding program.
+            </p>
           </div>
-        </CardContent>
-      </Card>
+          <CardContent className="px-5">
+            {courseModules.length === 0 ? (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                This course no longer has modules. Add modules in Training
+                Academy.
+              </p>
+            ) : (
+              <>
+                <ol className="divide-y divide-border/60 border-y border-border/60">
+                  {courseModules.slice(0, 4).map((module, index) => (
+                    <ProgramModule
+                      key={module.id}
+                      module={module}
+                      number={index + 1}
+                    />
+                  ))}
+                </ol>
+                {courseModules.length > 4 && (
+                  <details className="group mt-3">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl bg-muted/60 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] [&::-webkit-details-marker]:hidden">
+                      <ChevronDown
+                        className="size-4 transition-transform group-open:rotate-180"
+                        aria-hidden="true"
+                      />
+                      <span className="group-open:hidden">
+                        Show all {courseModules.length} modules
+                      </span>
+                      <span className="hidden group-open:inline">
+                        Show fewer modules
+                      </span>
+                    </summary>
+                    <ol start={5} className="mt-3 divide-y divide-border/60">
+                      {courseModules.slice(4).map((module, index) => (
+                        <ProgramModule
+                          key={module.id}
+                          module={module}
+                          number={index + 5}
+                        />
+                      ))}
+                    </ol>
+                  </details>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+        {children}
+      </div>
     </div>
+  );
+}
+
+function ProgramModule({
+  module,
+  number,
+}: {
+  module: { name: string; description?: string | null };
+  number: number;
+}) {
+  return (
+    <li>
+      <details className="group/module">
+        <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 py-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent-color)] [&::-webkit-details-marker]:hidden">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-color-soft)] text-base font-semibold text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
+            {number}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-foreground">{module.name}</p>
+            <p className="mt-0.5 truncate text-sm text-muted-foreground">
+              {module.description || "View module details"}
+            </p>
+          </div>
+          <ChevronRight
+            className="size-5 shrink-0 text-muted-foreground transition-transform group-open/module:rotate-90"
+            aria-hidden="true"
+          />
+        </summary>
+        <p className="pb-4 pl-[3.25rem] text-sm leading-relaxed text-muted-foreground">
+          {module.description ||
+            "No description has been added for this module."}
+        </p>
+      </details>
+    </li>
   );
 }
