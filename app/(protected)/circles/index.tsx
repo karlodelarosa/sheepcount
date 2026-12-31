@@ -8,6 +8,7 @@ import {
   KeyRound,
   Loader2,
   Search,
+  Target,
   UserRoundCheck,
   UserRoundPlus,
   UserRoundX,
@@ -47,6 +48,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
 import { usePeople } from "@/lib/people";
 import { hasFeature } from "@/lib/subscription/entitlements";
@@ -330,168 +332,185 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
         }}
       />
 
-      {loadError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 p-4 text-sm"
-        >
-          <span>Could not load Circles accounts. {loadError}</span>
-          <Button variant="outline" size="sm" onClick={() => void load()}>
-            Try again
-          </Button>
-        </div>
+      {ready && (
+        <DirectorySummaryStrip
+          ariaLabel="Circles account summary"
+          columns={3}
+          items={[
+            {
+              label: "Active accounts",
+              value: activeCount,
+              icon: UserRoundCheck,
+            },
+            {
+              label: "Access turned off",
+              value: accounts.length - activeCount,
+              icon: UserRoundX,
+            },
+            {
+              label: "People without an account",
+              value: personOptions.length,
+              icon: UsersRound,
+            },
+          ]}
+        />
       )}
 
-      {!ready ? (
-        !loadError && <LoadingState />
-      ) : (
-        <>
-          <DirectorySummaryStrip
-            ariaLabel="Circles account summary"
-            columns={3}
-            items={[
-              {
-                label: "Active accounts",
-                value: activeCount,
-                icon: UserRoundCheck,
-              },
-              {
-                label: "Access turned off",
-                value: accounts.length - activeCount,
-                icon: UserRoundX,
-              },
-              {
-                label: "People without an account",
-                value: personOptions.length,
-                icon: UsersRound,
-              },
-            ]}
-          />
+      <Tabs defaultValue="accounts" className="gap-4">
+        <TabsList aria-label="Circles management">
+          <TabsTrigger value="accounts">
+            <UsersRound aria-hidden="true" />
+            Accounts
+          </TabsTrigger>
+          <TabsTrigger value="challenges">
+            <Target aria-hidden="true" />
+            Organization Challenges
+          </TabsTrigger>
+        </TabsList>
 
-          <Card>
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle>Accounts</CardTitle>
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  aria-label="Search accounts"
-                  value={query}
-                  onChange={event => setQuery(event.target.value)}
-                  placeholder="Search name, username, or group"
-                  className="pl-8"
-                />
-              </div>
-            </CardHeader>
-            <CardContent>
-              {rows.length === 0 ? (
-                <p className="py-12 text-center text-muted-foreground">
-                  {accounts.length
-                    ? "No accounts match your search."
-                    : "No Circles accounts yet. Create the first one to get started."}
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Person</TableHead>
-                      <TableHead>Username</TableHead>
-                      <TableHead>Cell group</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map(({ account, name, group }) => {
-                      const active = account.status === "active";
-                      const busy = busyId === account.id;
-                      return (
-                        <TableRow key={account.id}>
-                          <TableCell className="font-medium">
-                            <Link
-                              href={`/people/${account.personId}`}
-                              className="hover:underline"
-                            >
-                              {name}
-                            </Link>
-                          </TableCell>
-                          <TableCell>
-                            {account.loginId ? (
-                              <span className="font-mono">
-                                {account.loginId}
-                              </span>
-                            ) : (
-                              <span className="text-muted-foreground">
-                                Uses own email
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            {group?.name ?? (
-                              <span className="text-muted-foreground">
-                                None
-                              </span>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={active ? "secondary" : "outline"}>
-                              {!active
-                                ? "Off"
-                                : account.mustChangePassword
-                                  ? "Temporary password"
-                                  : "Active"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex justify-end gap-2">
-                              {active && account.kind === "generated" && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    setPending({
-                                      type: "reset",
-                                      account,
-                                      personName: name,
-                                    })
-                                  }
-                                >
-                                  <KeyRound /> Reset password
-                                </Button>
+        <TabsContent value="accounts" className="space-y-4">
+          {loadError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 p-4 text-sm"
+            >
+              <span>Could not load Circles accounts. {loadError}</span>
+              <Button variant="outline" size="sm" onClick={() => void load()}>
+                Try again
+              </Button>
+            </div>
+          )}
+
+          {!ready ? (
+            !loadError && <LoadingState />
+          ) : (
+            <Card>
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle>Accounts</CardTitle>
+                <div className="relative w-full sm:max-w-xs">
+                  <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    aria-label="Search accounts"
+                    value={query}
+                    onChange={event => setQuery(event.target.value)}
+                    placeholder="Search name, username, or group"
+                    className="pl-8"
+                  />
+                </div>
+              </CardHeader>
+              <CardContent>
+                {rows.length === 0 ? (
+                  <p className="py-12 text-center text-muted-foreground">
+                    {accounts.length
+                      ? "No accounts match your search."
+                      : "No Circles accounts yet. Create the first one to get started."}
+                  </p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Person</TableHead>
+                        <TableHead>Username</TableHead>
+                        <TableHead>Cell group</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.map(({ account, name, group }) => {
+                        const active = account.status === "active";
+                        const busy = busyId === account.id;
+                        return (
+                          <TableRow key={account.id}>
+                            <TableCell className="font-medium">
+                              <Link
+                                href={`/people/${account.personId}`}
+                                className="hover:underline"
+                              >
+                                {name}
+                              </Link>
+                            </TableCell>
+                            <TableCell>
+                              {account.loginId ? (
+                                <span className="font-mono">
+                                  {account.loginId}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">
+                                  Uses own email
+                                </span>
                               )}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={busy}
-                                onClick={() =>
-                                  active
-                                    ? setPending({
-                                        type: "disable",
+                            </TableCell>
+                            <TableCell>
+                              {group?.name ?? (
+                                <span className="text-muted-foreground">
+                                  None
+                                </span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={active ? "secondary" : "outline"}>
+                                {!active
+                                  ? "Off"
+                                  : account.mustChangePassword
+                                    ? "Temporary password"
+                                    : "Active"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex justify-end gap-2">
+                                {active && account.kind === "generated" && (
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      setPending({
+                                        type: "reset",
                                         account,
                                         personName: name,
                                       })
-                                    : void changeStatus(account, "active")
-                                }
-                              >
-                                {active ? "Turn off" : "Restore access"}
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
+                                    }
+                                  >
+                                    <KeyRound /> Reset password
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    active
+                                      ? setPending({
+                                          type: "disable",
+                                          account,
+                                          personName: name,
+                                        })
+                                      : void changeStatus(account, "active")
+                                  }
+                                >
+                                  {active ? "Turn off" : "Restore access"}
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
-      <OrganizationChallenges
-        key={organizationId}
-        organizationId={organizationId}
-      />
+        <TabsContent value="challenges">
+          <OrganizationChallenges
+            key={organizationId}
+            organizationId={organizationId}
+          />
+        </TabsContent>
+      </Tabs>
 
       <CreateAccountDialog
         open={createOpen}
