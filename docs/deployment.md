@@ -25,3 +25,9 @@ already present on the target database. Its rollback-based SQL assertions passed
 after adding subscription fixtures, and migration `20261230180000` was recorded
 as applied without recreating the table or changing saved charts. Other
 pre-existing remote-only migration entries were preserved.
+
+Builds use Node.js 24 through `.node-version` in GitHub Actions and Workers
+Builds. The PostCSS override repeats the declared dependency range explicitly
+to avoid the older npm override-reference error. Clean installs use the
+`packageManager` pin (`npm@11.19.0`) that generated the lockfile; GitHub Actions
+selects the same version explicitly.
