@@ -73,12 +73,21 @@
     "@radix-ui/react-dismissable-layer": "1.1.11",
     "@radix-ui/react-focus-scope": "1.1.9",
     "postcss": "$postcss",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "@supabase/realtime-js": {
+      "ws": "^8.23.4"
+    },
+    "@vitest/browser": {
+      "ws": "^8.23.4"
+    },
+    "storybook": {
+      "ws": "^8.23.4"
+    }
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^4.1.1",
     "@eslint/eslintrc": "^3",
-    "@opennextjs/cloudflare": "^1.19.11",
+    "@opennextjs/cloudflare": "1.20.2",
     "@storybook/addon-a11y": "^9.1.13",
     "@storybook/addon-docs": "^9.1.13",
     "@storybook/addon-vitest": "^9.1.13",

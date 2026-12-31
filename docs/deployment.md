@@ -5,3 +5,23 @@ Run `npm run deploy` after unit tests, lint, and TypeScript checks pass.
 The OpenNext build override is temporary: its two-year date check rejects Next.js 15 after October 21, 2026, but upstream extended Maintenance LTS through January 31, 2027: https://nextjs.org/support-policy. The app uses patched Next.js 15.5.29. Remove the override when OpenNext recognizes the extension or the app moves to Next.js 16, and upgrade before the extended support ends.
 
 To roll back the worker, use `npx wrangler rollback` and select the previous deployment. Database migrations require separate review; rolling back the worker does not revert data.
+
+## January 1, 2027 release checks
+
+OpenNext Cloudflare is pinned to 1.20.2 for its encoded middleware/cache path
+security fix while retaining Next.js 15 compatibility. Supabase Realtime,
+Storybook, and Vitest Browser use the patched `ws` 8.23.4 range.
+`npm audit --omit=dev --audit-level=high` reports no production findings.
+
+The full development-tool audit still reports existing findings in the test,
+build, and local emulator toolchain. Toolchain-wide upgrades are deferred from
+this UI release because they require separate compatibility verification. Keep
+development and test servers restricted to trusted local use; review these
+findings by January 8, 2027. The adapter's encoded-path runtime finding is fixed
+in this release.
+
+The organization-chart schema, validation trigger, grants, and RLS policies were
+already present on the target database. Its rollback-based SQL assertions passed
+after adding subscription fixtures, and migration `20261230180000` was recorded
+as applied without recreating the table or changing saved charts. Other
+pre-existing remote-only migration entries were preserved.
