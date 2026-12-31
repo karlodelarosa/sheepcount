@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Award,
@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Sparkles,
   User,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +39,8 @@ import type { PersonAttendanceRow } from "../_lib/person-attendance";
 import type { PersonPastoralStatus } from "../_lib/person-pastoral-status";
 import { isPastoralAlertLevel } from "../_lib/person-pastoral-status";
 import { cn } from "@/lib/utils";
+import { useDiscipleship } from "@/lib/discipleship";
+import { EnrollParticipantDialog } from "../../discipleship/_components/enroll-participant-dialog";
 
 export type PersonDetailTab =
   | "overview"
@@ -119,6 +122,14 @@ type PersonDetailTabsProps = {
 };
 
 export function PersonDetailTabs(props: PersonDetailTabsProps) {
+  const [isEnrollOpen, setIsEnrollOpen] = useState(false);
+  const {
+    tracks,
+    enrollments,
+    enrollPerson,
+    isSaving: isEnrolling,
+    hydrated,
+  } = useDiscipleship();
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTab = parseTab(searchParams.get("tab"));
@@ -408,7 +419,21 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
         <div className={cn(panelCard, "p-5")}>
           <SectionHeader
             icon={BookOpen}
-            title="Discipleship Connections"
+            title="Active Discipleship Programs"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-auto min-h-9 shrink-0 whitespace-normal"
+                disabled={!hydrated || isEnrolling}
+                onClick={() => setIsEnrollOpen(true)}
+              >
+                <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+                <span className="max-w-20 sm:max-w-none">
+                  Enroll in program
+                </span>
+              </Button>
+            }
             description={
               discipleshipRole
                 ? `Active as ${discipleshipRole}`
@@ -420,7 +445,7 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
               <EmptyState
                 icon={BookOpen}
                 title="No active enrollments"
-                description="Enroll this person in a discipleship track to track mentor connections."
+                description="Enroll this person in a program to track their role and mentor. Completed programs appear under Discipleship Badges."
               />
             ) : (
               <div className="space-y-2">
@@ -446,6 +471,19 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
             )}
           </div>
         </div>
+
+        <EnrollParticipantDialog
+          key={personId}
+          open={isEnrollOpen}
+          onOpenChange={setIsEnrollOpen}
+          trackId={null}
+          fixedPerson={person}
+          tracks={tracks}
+          people={people}
+          enrollments={enrollments}
+          isSaving={isEnrolling}
+          onEnroll={enrollPerson}
+        />
 
         <div className={cn(panelCard, "p-5")}>
           <SectionHeader
