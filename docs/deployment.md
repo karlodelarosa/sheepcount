@@ -31,3 +31,7 @@ Builds. The PostCSS override repeats the declared dependency range explicitly
 to avoid the older npm override-reference error. Clean installs use the
 `packageManager` pin (`npm@11.19.0`) that generated the lockfile; GitHub Actions
 selects the same version explicitly.
+
+`keep_names` is disabled in Wrangler so bundling does not inject external
+name-preservation helpers into next-themes’ serialized browser startup script.
+Verify the live sign-in page has no JavaScript errors after deployment.
