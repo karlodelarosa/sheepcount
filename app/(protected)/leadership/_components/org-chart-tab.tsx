@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Card,
   CardContent,
@@ -10,23 +10,77 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, ChevronRight, Layers, Network, Crown } from "lucide-react";
+import {
+  Users,
+  ChevronRight,
+  Layers,
+  Network,
+  Crown,
+  Pencil,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { usePeople } from "@/lib/people";
 import { useLeadership } from "@/lib/leadership";
-import { getOrgChartSummary } from "@/lib/supabase/leadership";
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .map(part => part[0])
-    .join("")
-    .slice(0, 2);
-}
+import { buildOrgChart, getOrgChartSummary } from "@/lib/supabase/leadership";
+import { useGroupsMinistry } from "@/lib/groups-ministry";
+import {
+  createDefaultStructure,
+  type StructureSources,
+} from "@/lib/org-chart-structure";
+import { useOrgChartStructure } from "@/lib/use-org-chart-structure";
+import { useTenant } from "@/app/providers/tenant-provider";
+import { getOrganizationId } from "@/lib/supabase/tenant";
+import { StructureEditor } from "./structure-editor";
+import { StructureChart } from "./structure-chart";
 
 export function OrgChartTab() {
   const { people } = usePeople();
-  const { orgChart, hydrated } = useLeadership();
+  const { adminPositions, headPastorPersonId, hydrated } = useLeadership();
+  const groups = useGroupsMinistry();
+  const { tenant } = useTenant();
+  const organizationId = getOrganizationId(tenant);
+  const structure = useOrgChartStructure();
+  const [editing, setEditing] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const sources: StructureSources = useMemo(
+    () => ({
+      people,
+      positions: adminPositions,
+      headPastorPersonId,
+      ministries: groups.workMinistries,
+      teams: groups.workMinistryTeams,
+    }),
+    [
+      people,
+      adminPositions,
+      headPastorPersonId,
+      groups.workMinistries,
+      groups.workMinistryTeams,
+    ],
+  );
+  const startingNodes = useMemo(
+    () => createDefaultStructure(sources),
+    [sources],
+  );
+  const nodes = structure.nodes ?? startingNodes;
+  const orgChart = useMemo(
+    () =>
+      buildOrgChart({
+        headPersonId: headPastorPersonId,
+        ministries: groups.workMinistries,
+        teams: groups.workMinistryTeams,
+        teamRoles: groups.workMinistryTeamRoles,
+        members: groups.workMinistryMembers,
+      }),
+    [
+      headPastorPersonId,
+      groups.workMinistries,
+      groups.workMinistryTeams,
+      groups.workMinistryTeamRoles,
+      groups.workMinistryMembers,
+    ],
+  );
 
   const summary = useMemo(() => getOrgChartSummary(orgChart), [orgChart]);
 
@@ -36,18 +90,12 @@ export function OrgChartTab() {
   const CardBgClass = "min-w-0 rounded-2xl border-border/60 bg-card shadow-sm";
   const TextForegroundClass = "text-slate-900 dark:text-white";
   const TextMutedClass = "text-slate-600 dark:text-zinc-400";
-  const HeadPastorBg =
-    "from-[var(--accent-color)] to-[var(--accent-color-muted)]";
   const DepartmentIconBg =
     "from-[var(--accent-color)] to-[var(--accent-color-muted)]";
   const MemberAvatarClass =
     "from-slate-900 to-slate-700 dark:from-zinc-700 dark:to-zinc-500";
 
-  const headPastor = orgChart.headPersonId
-    ? people.find(person => person.id === orgChart.headPersonId)
-    : undefined;
-
-  if (!hydrated) {
+  if (!hydrated || !groups.hydrated) {
     return (
       <div className="space-y-6">
         <Skeleton className="h-28 w-full rounded-2xl" />
@@ -119,7 +167,7 @@ export function OrgChartTab() {
         aria-labelledby="organization-structure-title"
         className="min-w-0 space-y-6 rounded-2xl border border-border/70 bg-card/60 p-4 sm:p-6"
       >
-        <header className="flex items-center gap-4">
+        <header className="flex flex-wrap items-center gap-4">
           <Network
             className="size-7 shrink-0 text-[var(--accent-color)]"
             aria-hidden="true"
@@ -132,40 +180,60 @@ export function OrgChartTab() {
               Organization Structure
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              The current ministry organization and department structure.
+              Arrange the boxes and lines to match how your church is organized.
             </p>
           </div>
+          <Button
+            ref={editButton}
+            type="button"
+            variant="outline"
+            className="ml-auto gap-2"
+            disabled={editing || !structure.canEdit || structure.isLoading}
+            onClick={() => setEditing(true)}
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+            Edit structure
+          </Button>
         </header>
-        <Card className={`backdrop-blur-sm ${CardBgClass}`}>
-          <CardHeader>
-            <div className="flex items-center justify-center">
-              {headPastor ? (
-                <div className="text-center">
-                  <div
-                    className={`w-24 h-24 rounded-full bg-gradient-to-br ${HeadPastorBg} flex items-center justify-center mx-auto mb-4 shadow-lg`}
-                  >
-                    <span className="text-[var(--accent-color-foreground)] text-xl font-semibold">
-                      {getInitials(headPastor.name)}
-                    </span>
-                  </div>
-                  <CardTitle className={`mb-2 ${TextForegroundClass}`}>
-                    {headPastor.name}
-                  </CardTitle>
-                  <Badge className="bg-[var(--accent-color-soft)] text-[var(--accent-color-strong)] dark:text-[var(--accent-color)]">
-                    Head Pastor
-                  </Badge>
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <p className={TextMutedClass}>
-                    No head pastor assigned yet. Set one in organization
-                    leadership or assign a Head Pastor admin position.
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardHeader>
-        </Card>
+        {structure.loadError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 p-4 text-sm"
+          >
+            <p className="flex-1">{structure.loadError}</p>
+            <Button type="button" variant="outline" onClick={structure.retry}>
+              Try again
+            </Button>
+          </div>
+        )}
+        {structure.isLoading ? (
+          <Skeleton className="h-64 w-full rounded-xl" />
+        ) : editing && structure.canEdit ? (
+          <StructureEditor
+            key={organizationId}
+            initialNodes={nodes}
+            sources={sources}
+            saving={structure.isSaving}
+            onSave={async draft => {
+              const saved = await structure.save(draft);
+              if (saved) toast.success("Organization structure saved");
+              return saved;
+            }}
+            onCancel={() => {
+              setEditing(false);
+              requestAnimationFrame(() => editButton.current?.focus());
+            }}
+          />
+        ) : (
+          <StructureChart nodes={nodes} sources={sources} />
+        )}
+        <div className="border-t border-border pt-6">
+          <h3 className="text-lg font-semibold">Ministry directory</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Ministries, teams, and members from Work Ministry. Chart changes do
+            not move people between ministries.
+          </p>
+        </div>
 
         {orgChart.departments.length === 0 ? (
           <Card className={`backdrop-blur-sm ${CardBgClass}`}>
