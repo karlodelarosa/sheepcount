@@ -13,7 +13,7 @@ import {
 } from "@/lib/supabase/circles-rewards";
 import { RewardsPanel } from "./rewards-panel";
 import { RewardShopAdmin } from "./reward-shop-admin";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { RewardsLayout } from "./rewards-layout";
 import { RewardDialog } from "./reward-dialog";
 
 export function OrganizationRewards({
@@ -21,6 +21,8 @@ export function OrganizationRewards({
 }: {
   organizationId: string;
 }) {
+  const [section, setSection] = useState("shop");
+  const [shopTab, setShopTab] = useState("catalog");
   const client = useMemo(() => createClient(), []);
   const [data, setData] = useState<ManagedRewards | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,49 +64,53 @@ export function OrganizationRewards({
     }
   };
   return (
-    <Tabs defaultValue="shop">
-      <TabsList aria-label="Reward types">
-        <TabsTrigger value="shop">Reward shop</TabsTrigger>
-        <TabsTrigger value="levels">
-          Personal rewards &amp; milestones
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="shop">
-        <RewardShopAdmin organizationId={organizationId} />
-      </TabsContent>
-      <TabsContent value="levels">
-        <RewardsPanel
-          data={data}
-          loading={loading}
-          busy={busy}
-          error={error}
-          onRefresh={() => void load()}
-          onToggle={(enabled, personal) => void toggle(enabled, personal)}
-          onCreate={() => setDialog({ editing: null })}
-          onEdit={rule => setDialog({ editing: rule })}
+    <RewardsLayout
+      section={section}
+      onSectionChange={setSection}
+      shopTab={shopTab}
+      onShopTabChange={setShopTab}
+      shop={
+        <RewardShopAdmin
+          organizationId={organizationId}
+          tab={shopTab}
+          onTabChange={setShopTab}
         />
-        {dialog && data && (
-          <RewardDialog
-            levels={data.levels}
-            editing={dialog.editing}
-            onClose={() => setDialog(null)}
-            onSave={async (input: RewardInput) => {
-              await saveOrganizationReward(
-                client,
-                organizationId,
-                input,
-                dialog.editing?.id ?? null,
-              );
-              toast.success(
-                dialog.editing
-                  ? "Reward updated"
-                  : "Organization reward created",
-              );
-              await load();
-            }}
+      }
+      personal={
+        <>
+          <RewardsPanel
+            data={data}
+            loading={loading}
+            busy={busy}
+            error={error}
+            onRefresh={() => void load()}
+            onToggle={(enabled, personal) => void toggle(enabled, personal)}
+            onCreate={() => setDialog({ editing: null })}
+            onEdit={rule => setDialog({ editing: rule })}
           />
-        )}
-      </TabsContent>
-    </Tabs>
+          {dialog && data && (
+            <RewardDialog
+              levels={data.levels}
+              editing={dialog.editing}
+              onClose={() => setDialog(null)}
+              onSave={async (input: RewardInput) => {
+                await saveOrganizationReward(
+                  client,
+                  organizationId,
+                  input,
+                  dialog.editing?.id ?? null,
+                );
+                toast.success(
+                  dialog.editing
+                    ? "Reward updated"
+                    : "Organization reward created",
+                );
+                await load();
+              }}
+            />
+          )}
+        </>
+      }
+    />
   );
 }
