@@ -95,8 +95,9 @@ export function RewardsPanel({
                       id="circles-rewards-help"
                       className="mt-1 text-xs text-muted-foreground"
                     >
-                      Applies to your organization. Turning this off keeps
-                      everyone’s earned rewards and progress.
+                      Controls profile levels and milestones. The reward shop
+                      has its own settings. Turning this off keeps everyone’s
+                      earned rewards and progress.
                     </p>
                   </div>
                   <Switch
