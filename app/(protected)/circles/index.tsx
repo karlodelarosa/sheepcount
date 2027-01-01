@@ -1,14 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   CircleDashed,
   ExternalLink,
   Gift,
-  KeyRound,
   Loader2,
-  Search,
   Target,
   UserRoundCheck,
   UserRoundPlus,
@@ -27,11 +24,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -40,15 +35,6 @@ import {
   DirectorySummaryStrip,
   DirectoryTitleCard,
 } from "@/components/ui/directory-page-header";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
 import { usePeople } from "@/lib/people";
@@ -63,6 +49,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { getOrganizationId } from "@/lib/supabase/tenant";
 import { requestCirclesAccount } from "./actions";
+import { AccountsPanel } from "./_components/accounts-panel";
 import { OrganizationRewards } from "./_components/organization-rewards";
 import { OrganizationChallenges } from "./_components/organization-challenges";
 import { CreateAccountDialog } from "./_components/create-account-dialog";
@@ -390,123 +377,21 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
           {!ready ? (
             !loadError && <LoadingState />
           ) : (
-            <Card>
-              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <CardTitle>Accounts</CardTitle>
-                <div className="relative w-full sm:max-w-xs">
-                  <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    aria-label="Search accounts"
-                    value={query}
-                    onChange={event => setQuery(event.target.value)}
-                    placeholder="Search name, username, or group"
-                    className="pl-8"
-                  />
-                </div>
-              </CardHeader>
-              <CardContent>
-                {rows.length === 0 ? (
-                  <p className="py-12 text-center text-muted-foreground">
-                    {accounts.length
-                      ? "No accounts match your search."
-                      : "No Circles accounts yet. Create the first one to get started."}
-                  </p>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Person</TableHead>
-                        <TableHead>Username</TableHead>
-                        <TableHead>Cell group</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {rows.map(({ account, name, group }) => {
-                        const active = account.status === "active";
-                        const busy = busyId === account.id;
-                        return (
-                          <TableRow key={account.id}>
-                            <TableCell className="font-medium">
-                              <Link
-                                href={`/people/${account.personId}`}
-                                className="hover:underline"
-                              >
-                                {name}
-                              </Link>
-                            </TableCell>
-                            <TableCell>
-                              {account.loginId ? (
-                                <span className="font-mono">
-                                  {account.loginId}
-                                </span>
-                              ) : (
-                                <span className="text-muted-foreground">
-                                  Uses own email
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {group?.name ?? (
-                                <span className="text-muted-foreground">
-                                  None
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={active ? "secondary" : "outline"}>
-                                {!active
-                                  ? "Off"
-                                  : account.mustChangePassword
-                                    ? "Temporary password"
-                                    : "Active"}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex justify-end gap-2">
-                                {active && account.kind === "generated" && (
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={busy}
-                                    onClick={() =>
-                                      setPending({
-                                        type: "reset",
-                                        account,
-                                        personName: name,
-                                      })
-                                    }
-                                  >
-                                    <KeyRound /> Reset password
-                                  </Button>
-                                )}
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() =>
-                                    active
-                                      ? setPending({
-                                          type: "disable",
-                                          account,
-                                          personName: name,
-                                        })
-                                      : void changeStatus(account, "active")
-                                  }
-                                >
-                                  {active ? "Turn off" : "Restore access"}
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
+            <AccountsPanel
+              rows={rows}
+              totalAccounts={accounts.length}
+              query={query}
+              onQueryChange={setQuery}
+              busyId={busyId}
+              onReset={({ account, name }) =>
+                setPending({ type: "reset", account, personName: name })
+              }
+              onToggleAccess={({ account, name }) =>
+                account.status === "active"
+                  ? setPending({ type: "disable", account, personName: name })
+                  : void changeStatus(account, "active")
+              }
+            />
           )}
         </TabsContent>
 
