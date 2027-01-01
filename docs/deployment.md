@@ -35,3 +35,7 @@ selects the same version explicitly.
 `keep_names` is disabled in Wrangler so bundling does not inject external
 name-preservation helpers into next-themes’ serialized browser startup script.
 Verify the live sign-in page has no JavaScript errors after deployment.
+
+## Reward-shop release
+
+The shared reward migrations and both application deployments are complete. The [reward-shop release record](circles-reward-shop.md#production-release-record) contains source revisions, live and rollback Worker versions, backup/restore evidence, and production verification results.
