@@ -19,6 +19,12 @@ client-only schedule, or per-group duplication. The creation RPC validates the
 current user's active organization admin role and Circles entitlement before
 writing and enabling the schedule in one transaction. Members cannot write directly.
 
+The Organization challenges tab provides status counts, title search, and time-range
+filters alongside the challenge schedule. All challenges apply to every cell group.
+Choose a challenge title or **⋯ → Edit challenge** to edit its saved fields.
+Saving updates the existing challenge, preserving its ID, series week, publication
+state, Bible reference, and the organization's schedule enablement.
+
 ## Migrations
 
 `20261219020000_weekly_challenge_schedule.sql` is copied unchanged from the Circles
@@ -27,7 +33,11 @@ database where Circles has already applied it, it must remain recorded as applie
 do not rerun it. Fresh Ministry Lens databases need this migration before
 `20261231010000_manage_circle_weekly_challenges.sql`.
 
-The latter adds management RPCs and schedule access for active provisioned Circles
+`20270101010000_edit_circle_weekly_challenges.sql` must be applied before deploying
+the editable challenge tab. It expands the admin-only management response with
+editable fields and adds an admin-only update RPC scoped to the organization.
+
+The management migration adds management RPCs and schedule access for active provisioned Circles
 accounts, including accounts without a Ministry Lens organization membership.
 No member-app change is needed: Circles loads the same schedule on page load,
 window focus, and its existing minute refresh.
@@ -59,3 +69,14 @@ validation, direct-write denial, and disabled-account access.
 Rollback the application using the preceding Cloudflare Worker version
 `82710f4d-b392-495f-8a25-efffbaa09ffa`. Keep the additive database migration and any
 created challenges; an application rollback does not require deleting shared data.
+
+## Editable challenge rollout verification
+
+On January 1, 2027, the target database already contained the migration's exact
+management and update function bodies and the intended execution grants. The
+rollback-based SQL suite passed against that database, and version
+`20270101010000` was recorded as applied without recreating the functions.
+Assertions cover editing, unchanged identity and publication, disabled schedules,
+duplicate weeks, missing challenges, malformed steps, and organization/admin
+access boundaries. Test challenge weeks are created explicitly; the suite does
+not depend on seeded missions or disable the people-limit trigger.

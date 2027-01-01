@@ -18,6 +18,11 @@ export type OrganizationChallenge = {
   starts_at: string;
   ends_at: string;
   published: boolean;
+  details: string[];
+  icebreaker: string;
+  requires_photo: boolean;
+  badge_key: ChallengeInput["badgeKey"];
+  badge_title: string;
 };
 export type ManagedChallengeSchedule = {
   enabled: boolean;
@@ -60,19 +65,64 @@ export async function createOrganizationChallenge(
 ) {
   const { data, error } = await client.rpc("create_circle_weekly_challenge", {
     p_organization_id: organizationId,
-    p_challenge: {
-      title: input.title.trim(),
-      mission: input.mission.trim(),
-      details: input.details
-        .split("\n")
-        .map(line => line.trim())
-        .filter(Boolean),
-      icebreaker: input.icebreaker.trim(),
-      ...challengeDates(input.startDate),
-      requires_photo: input.requiresPhoto,
-      badge_key: input.badgeKey,
-      badge_title: input.badgeTitle.trim(),
-    },
+    p_challenge: challengePayload(input),
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+function challengePayload(input: ChallengeInput) {
+  return {
+    title: input.title.trim(),
+    mission: input.mission.trim(),
+    details: input.details
+      .split("\n")
+      .map(line => line.trim())
+      .filter(Boolean),
+    icebreaker: input.icebreaker.trim(),
+    ...challengeDates(input.startDate),
+    requires_photo: input.requiresPhoto,
+    badge_key: input.badgeKey,
+    badge_title: input.badgeTitle.trim(),
+  };
+}
+
+export function challengeToInput(
+  challenge: OrganizationChallenge,
+): ChallengeInput {
+  return {
+    title: challenge.title,
+    mission: challenge.mission,
+    details: challenge.details.join("\n"),
+    icebreaker: challenge.icebreaker,
+    startDate: new Date(Date.parse(challenge.starts_at) + 8 * 3600000)
+      .toISOString()
+      .slice(0, 10),
+    requiresPhoto: challenge.requires_photo,
+    badgeKey: challenge.badge_key,
+    badgeTitle: challenge.badge_title,
+  };
+}
+
+export function challengeStatus(
+  challenge: OrganizationChallenge,
+  enabled: boolean,
+  now: number,
+) {
+  if (!enabled || !challenge.published) return "Disabled";
+  return Date.parse(challenge.starts_at) > now ? "Scheduled" : "Published";
+}
+
+export async function updateOrganizationChallenge(
+  client: SupabaseClient,
+  organizationId: string,
+  challengeId: string,
+  input: ChallengeInput,
+) {
+  const { data, error } = await client.rpc("update_circle_weekly_challenge", {
+    p_organization_id: organizationId,
+    p_challenge_id: challengeId,
+    p_challenge: challengePayload(input),
   });
   if (error) throw error;
   return data as string;

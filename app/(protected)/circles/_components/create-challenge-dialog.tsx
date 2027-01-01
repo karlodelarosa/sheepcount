@@ -30,12 +30,14 @@ export function CreateChallengeDialog({
   open,
   onOpenChange,
   onCreate,
+  initialInput,
 }: {
+  initialInput?: ChallengeInput;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (input: ChallengeInput) => Promise<void>;
 }) {
-  const [input, setInput] = useState(initial);
+  const [input, setInput] = useState(initialInput ?? initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const update = <K extends keyof ChallengeInput>(
@@ -52,11 +54,15 @@ export function CreateChallengeDialog({
     >
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Create organization challenge</DialogTitle>
+          <DialogTitle>
+            {initialInput
+              ? "Edit organization challenge"
+              : "Create organization challenge"}
+          </DialogTitle>
           <DialogDescription>
-            Publish a weekly mission for everyone in your organization on
-            Circles. Creating a challenge also enables the organization’s
-            challenge schedule.
+            {initialInput
+              ? "Update the mission, schedule, and achievement for your organization. Saving keeps this challenge’s current visibility."
+              : "Publish a weekly mission for everyone in your organization on Circles. Creating a challenge also enables the organization’s challenge schedule."}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -72,7 +78,7 @@ export function CreateChallengeDialog({
             } catch (cause) {
               setError(
                 (cause as { message?: string })?.message ||
-                  "Could not create the challenge. Please try again.",
+                  "Could not save the challenge. Please try again.",
               );
             } finally {
               setBusy(false);
@@ -203,7 +209,13 @@ export function CreateChallengeDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? "Publishing…" : "Publish challenge"}
+              {initialInput
+                ? busy
+                  ? "Saving…"
+                  : "Save changes"
+                : busy
+                  ? "Publishing…"
+                  : "Publish challenge"}
             </Button>
           </DialogFooter>
         </form>
