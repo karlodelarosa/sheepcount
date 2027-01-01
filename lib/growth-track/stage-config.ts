@@ -33,7 +33,7 @@ export const GROWTH_TRACK_STAGES = [
   },
   {
     key: "Discipleship" as const,
-    subtext: "Enrolled in programs",
+    subtext: "Programs and 201 file confirmation",
     icon: BookOpen,
     headerBg:
       "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300",
@@ -43,7 +43,7 @@ export const GROWTH_TRACK_STAGES = [
   },
   {
     key: "Worker" as const,
-    subtext: "Active in ministry",
+    subtext: "201 file confirmed and working in church",
     icon: Award,
     headerBg:
       "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300",

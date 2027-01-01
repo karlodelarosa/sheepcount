@@ -66,3 +66,18 @@ describe("filterPeople", () => {
     expect(result.map(entry => entry.id)).toEqual(["maria"]);
   });
 });
+
+it("includes workers in the Member filter and excludes volunteers", () => {
+  const people = [
+    person("member", "Member", false),
+    person("worker", "Worker", false),
+    person("volunteer", "Volunteer Worker", false),
+  ];
+  expect(
+    filterPeople(
+      people,
+      { ...DEFAULT_PEOPLE_FILTERS, membershipType: "Member" },
+      new Map(),
+    ).map(p => p.id),
+  ).toEqual(["member", "worker"]);
+});

@@ -62,6 +62,7 @@ type PersonProfileHeroProps = {
   membershipLabel: string;
   membershipColorClass: string;
   isProspect: boolean;
+  isVisitor?: boolean;
   cellGroupRole?: "Leader" | "Member";
   isEditing: boolean;
   discipleshipBadges: Array<{
@@ -87,6 +88,7 @@ export function PersonProfileHero({
   membershipLabel,
   membershipColorClass,
   isProspect,
+  isVisitor,
   cellGroupRole,
   isEditing,
   discipleshipBadges,
@@ -150,10 +152,28 @@ export function PersonProfileHero({
               >
                 {membershipLabel}
               </Badge>
-              {!isEditing && <PersonPastoralBadge status={pastoralStatus} />}
+              {membershipLabel === "Worker" && (
+                <Badge
+                  variant="secondary"
+                  className="h-6 rounded-full px-2.5 py-0 text-xs"
+                >
+                  Member
+                </Badge>
+              )}
+              {!isEditing && !isVisitor && (
+                <PersonPastoralBadge status={pastoralStatus} />
+              )}
               {isProspect && (
                 <Badge className="h-6 rounded-full bg-amber-100 px-2.5 py-0 text-xs text-amber-700 dark:bg-amber-800 dark:text-amber-300">
                   Prospect
+                </Badge>
+              )}
+              {isVisitor && (
+                <Badge
+                  variant="secondary"
+                  className="h-6 rounded-full px-2.5 py-0 text-xs"
+                >
+                  Visitor
                 </Badge>
               )}
               {cellGroupRole && (

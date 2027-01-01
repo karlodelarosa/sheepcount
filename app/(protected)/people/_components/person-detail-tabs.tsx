@@ -201,9 +201,10 @@ export function PersonDetailTabs(props: PersonDetailTabsProps) {
           >
             <User className="w-3.5 h-3.5" />
             Overview
-            {isPastoralAlertLevel(pastoralStatus.level) && (
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-            )}
+            {!person.isVisitor &&
+              isPastoralAlertLevel(pastoralStatus.level) && (
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
+              )}
           </TabsTrigger>
           <TabsTrigger value="community" disabled={isEditing}>
             <Users className="w-3.5 h-3.5" />

@@ -1,5 +1,7 @@
 "use client";
 
+import { isMemberType, getMembershipDisplayLabel } from "@/lib/membership-path";
+
 import { PageSkeleton } from "@/components/page-skeleton";
 
 import { DashboardMetricCard } from "@/components/dashboard-metric-card";
@@ -192,11 +194,13 @@ export default function DashboardPage() {
       .slice(0, 5);
 
     return {
-      activeMembers: people.filter(person => person.status === "Active").length,
+      activeMembers: people.filter(
+        person =>
+          person.status === "Active" && isMemberType(person.membershipType),
+      ).length,
       workers: people.filter(
         person =>
-          person.membershipType === "Worker" ||
-          person.membershipType === "Volunteer Worker",
+          person.status === "Active" && person.membershipType === "Worker",
       ).length,
       visitors: people.filter(
         person => person.membershipType === "For Evangelism",
@@ -616,7 +620,7 @@ export default function DashboardPage() {
                             {person.name}
                           </span>
                           <span className="block truncate text-xs text-muted-foreground">
-                            {person.membershipType}
+                            {getMembershipDisplayLabel(person.membershipType)}
                           </span>
                         </span>
                         <span className="text-xs tabular-nums text-muted-foreground">

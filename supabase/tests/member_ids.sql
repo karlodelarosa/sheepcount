@@ -29,7 +29,7 @@ BEGIN
   ASSERT v_id = 'TESTX26002', 'branches share one count: ' || v_id;
 
   INSERT INTO public.people (organization_id, first_name, last_name, membership_type, member_since)
-  VALUES (v_branch_a, 'Older', 'Member', 'Volunteer Worker', '1998-05-01') RETURNING member_id INTO v_id;
+  VALUES (v_branch_a, 'Older', 'Member', 'Member', '1998-05-01') RETURNING member_id INTO v_id;
   ASSERT v_id = 'TESTX98003', 'the count continues whatever the year: ' || v_id;
 
   INSERT INTO public.people (organization_id, first_name, last_name, membership_type, member_id)

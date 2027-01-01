@@ -44,10 +44,7 @@ import {
   getMembershipDisplayColor,
   getMembershipDisplayLabel,
   getPersonVisitDate,
-  getNextMembershipPathType,
-  MEMBERSHIP_PATH_LABELS,
 } from "@/lib/membership-path";
-import { PromoteMemberDialog } from "../_components/promote-member-dialog";
 import { ChangeMembershipDialog } from "../_components/change-membership-dialog";
 import { AssignMinistryDialog } from "../_components/assign-ministry-dialog";
 import { AssignHouseholdDialog } from "../_components/assign-household-dialog";
@@ -115,7 +112,6 @@ export function PersonDetails({
     isInFamilyHousehold,
     updatePerson,
     deletePerson,
-    promoteAlongPath,
     assignToHousehold,
     removeFromHousehold,
     isSaving,
@@ -151,7 +147,6 @@ export function PersonDetails({
   const { records: baptismRecords } = useBaptism();
 
   const [isEditing, setIsEditing] = useState(false);
-  const [promoteOpen, setPromoteOpen] = useState(false);
   const [changeMembershipOpen, setChangeMembershipOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [householdOpen, setHouseholdOpen] = useState(false);
@@ -312,6 +307,9 @@ export function PersonDetails({
       memberSince: ((formData.get("memberSince") as string) || "").trim(),
       email: (formData.get("email") as string) || "",
       gender: editGender || null,
+      isVisitor: formData.get("isVisitor") === "on",
+      has201File: formData.get("has201File") === "on",
+      isWorkingInChurch: formData.get("isWorkingInChurch") === "on",
       role: editRole,
       status: editStatus as "Active" | "Inactive" | "Exited" | "Deceased",
     });
@@ -363,8 +361,6 @@ export function PersonDetails({
     if (updated) setConfirmActivateOpen(false);
   };
 
-  const nextMembershipStep = getNextMembershipPathType(person.membershipType);
-  const canPromote = nextMembershipStep !== null;
   const visitDate = getPersonVisitDate(person);
   const profileAchievement =
     discipleshipBadges.length > 0 && trainingBadges.length > 0
@@ -474,17 +470,8 @@ export function PersonDetails({
                   onClick={() => setChangeMembershipOpen(true)}
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
-                  Change membership
+                  Update 201 file & church work
                 </DropdownMenuItem>
-                {canPromote && nextMembershipStep && (
-                  <DropdownMenuItem
-                    className="cursor-pointer rounded-lg"
-                    onClick={() => setPromoteOpen(true)}
-                  >
-                    <UserCheck className="w-4 h-4 mr-2" />
-                    Promote to {MEMBERSHIP_PATH_LABELS[nextMembershipStep]}
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuItem
                   className="cursor-pointer rounded-lg"
                   onClick={() => setHouseholdOpen(true)}
@@ -561,6 +548,7 @@ export function PersonDetails({
               visitDate,
             )}
             isProspect={person.isProspect}
+            isVisitor={person.isVisitor}
             cellGroupRole={cellGroup?.role}
             isEditing={isEditing}
             discipleshipBadges={discipleshipBadges}
@@ -656,32 +644,17 @@ export function PersonDetails({
         onOpenChange={setChangeMembershipOpen}
         personName={person.name}
         currentMembershipType={person.membershipType}
+        has201File={person.has201File}
+        isWorkingInChurch={person.isWorkingInChurch}
         memberSince={person.memberSince}
         visitDate={visitDate}
         isSaving={isSaving}
-        onConfirm={async (membershipType, memberSince) => {
+        onConfirm={async (facts, memberSince) => {
           const updated = await updatePerson(personId, {
-            membershipType,
+            ...facts,
             ...(memberSince !== undefined ? { memberSince } : {}),
           });
           if (updated) setChangeMembershipOpen(false);
-        }}
-      />
-
-      <PromoteMemberDialog
-        open={promoteOpen}
-        onOpenChange={setPromoteOpen}
-        personName={person.name}
-        nextStepLabel={
-          nextMembershipStep
-            ? MEMBERSHIP_PATH_LABELS[nextMembershipStep]
-            : "Next step"
-        }
-        askMemberSince={nextMembershipStep === "Member" && !person.memberSince}
-        onConfirm={memberSince => {
-          void promoteAlongPath(personId, memberSince).then(() =>
-            setPromoteOpen(false),
-          );
         }}
       />
 

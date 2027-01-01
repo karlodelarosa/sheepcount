@@ -4,7 +4,11 @@ import type {
   Person,
   PersonStatus,
 } from "@/lib/people";
-import { getPersonVisitDate, isAttenderNewComer } from "@/lib/membership-path";
+import {
+  getPersonVisitDate,
+  isAttenderNewComer,
+  isMemberType,
+} from "@/lib/membership-path";
 import type { PersonAchievementKind } from "../_components/person-detail-ui";
 
 export type PeopleAchievementFilter =
@@ -73,7 +77,9 @@ export function filterPeople(
       const matchesMembership =
         filters.membershipType === "Prospect"
           ? person.membershipType === "Prospect" || person.isProspect
-          : person.membershipType === filters.membershipType;
+          : filters.membershipType === "Member"
+            ? isMemberType(person.membershipType)
+            : person.membershipType === filters.membershipType;
       if (!matchesMembership) return false;
     }
 

@@ -46,7 +46,11 @@ import {
   MINISTRY_SIGNING_LABELS,
 } from "@/lib/ministry-signing";
 import { formatMinistryAssignmentLabel } from "@/lib/work-ministry-labels";
-import { getPersonVisitDate, isAttenderNewComer } from "@/lib/membership-path";
+import {
+  getPersonVisitDate,
+  isAttenderNewComer,
+  isMemberType,
+} from "@/lib/membership-path";
 import { cn } from "@/lib/utils";
 import { OverviewStatCard } from "@/components/overview-stat-card";
 import { splitServingPeople } from "@/lib/worker-onboarding";
@@ -357,7 +361,7 @@ export function WorkersView() {
   const members = useMemo(
     () =>
       people.filter(
-        p => p.membershipType === "Member" && p.status === "Active",
+        p => isMemberType(p.membershipType) && p.status === "Active",
       ),
     [people],
   );
@@ -398,8 +402,7 @@ export function WorkersView() {
     return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [servingPeople, getPersonMinistries]);
 
-  const totalActive =
-    workers.length + volunteers.length + members.length + attenders.length;
+  const totalActive = volunteers.length + members.length + attenders.length;
   const composition = useMemo(
     () => [
       {
@@ -408,9 +411,11 @@ export function WorkersView() {
         pct: totalActive ? (servingPeople.length / totalActive) * 100 : 0,
       },
       {
-        label: "Members",
-        count: members.length,
-        pct: totalActive ? (members.length / totalActive) * 100 : 0,
+        label: "Members not working",
+        count: members.length - workers.length,
+        pct: totalActive
+          ? ((members.length - workers.length) / totalActive) * 100
+          : 0,
       },
       {
         label: "Attenders",
@@ -418,7 +423,13 @@ export function WorkersView() {
         pct: totalActive ? (attenders.length / totalActive) * 100 : 0,
       },
     ],
-    [servingPeople.length, members.length, attenders.length, totalActive],
+    [
+      servingPeople.length,
+      members.length,
+      workers.length,
+      attenders.length,
+      totalActive,
+    ],
   );
 
   if (!hydrated) {
@@ -498,7 +509,7 @@ export function WorkersView() {
             <OverviewStatCard
               label="Members"
               value={members.length}
-              hint="Official church members"
+              hint="Confirmed 201 file, including workers"
               icon={UserCheck}
               variant="accent"
             />
@@ -694,13 +705,13 @@ export function WorkersView() {
                   tab: "volunteers",
                   label: "Browse volunteers",
                   count: volunteers.length,
-                  desc: "Volunteer workers",
+                  desc: "Working without a 201 file",
                 },
                 {
                   tab: "members",
                   label: "Browse members",
                   count: members.length,
-                  desc: "Official members",
+                  desc: "Confirmed 201 file",
                 },
                 {
                   tab: "attenders",
@@ -767,8 +778,8 @@ export function WorkersView() {
                 Volunteers &amp; Ministry Involvement
               </CardTitle>
               <CardDescription>
-                {volunteers.length} active volunteer worker
-                {volunteers.length !== 1 ? "s" : ""}
+                {volunteers.length} active volunteer
+                {volunteers.length !== 1 ? "s" : ""} without a 201 file
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -776,7 +787,7 @@ export function WorkersView() {
                 people={volunteers}
                 search={volunteerSearch}
                 onSearchChange={setVolunteerSearch}
-                emptyMessage="No volunteer workers found"
+                emptyMessage="No volunteers found"
                 searchPlaceholder="Search volunteers by name, household, or email..."
               />
             </CardContent>
@@ -790,8 +801,8 @@ export function WorkersView() {
                 Members
               </CardTitle>
               <CardDescription>
-                {members.length} official church member
-                {members.length !== 1 ? "s" : ""}
+                {members.length} member{members.length !== 1 ? "s" : ""} with a
+                confirmed 201 file, including workers
               </CardDescription>
             </CardHeader>
             <CardContent>

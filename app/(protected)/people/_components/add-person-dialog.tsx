@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BirthdateField } from "@/components/birthdate-field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { MembershipFactsFields } from "./membership-facts-fields";
 import {
   Select,
   SelectContent,
@@ -23,11 +23,8 @@ import {
 import { ChevronDown, Loader2, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  isMemberType,
-  MEMBERSHIP_PATH,
-  MEMBERSHIP_PATH_DESCRIPTIONS,
-  MEMBERSHIP_PATH_LABELS,
-  type MembershipPathType,
+  classificationForMembershipFacts,
+  type MembershipFacts,
 } from "@/lib/membership-path";
 import type { AddPersonInput, PersonGender } from "@/lib/people";
 import { MemberSinceField } from "./member-since-field";
@@ -50,8 +47,10 @@ export function AddPersonDialog({
 }: AddPersonDialogProps) {
   const firstNameRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const [membershipType, setMembershipType] =
-    useState<MembershipPathType>("Member");
+  const [facts, setFacts] = useState<MembershipFacts>({
+    has201File: false,
+    isWorkingInChurch: false,
+  });
   const [gender, setGender] = useState<PersonGender | "">("");
   const [showDetails, setShowDetails] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -91,7 +90,8 @@ export function AddPersonDialog({
         (formData.get("firstAttendance") as string)?.trim() || undefined,
       memberSince: (formData.get("memberSince") as string)?.trim() || undefined,
       gender: gender || null,
-      membershipType,
+      ...facts,
+      membershipType: classificationForMembershipFacts(facts),
     };
   };
 
@@ -138,32 +138,12 @@ export function AddPersonDialog({
         </DialogHeader>
 
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Where are they on the journey?</Label>
-            <ToggleGroup
-              type="single"
-              value={membershipType}
-              onValueChange={value => {
-                if (value) setMembershipType(value as MembershipPathType);
-              }}
-              variant="outline"
-              className="grid w-full grid-cols-2 gap-1 rounded-xl sm:grid-cols-4"
-            >
-              {MEMBERSHIP_PATH.map(step => (
-                <ToggleGroupItem
-                  key={step}
-                  value={step}
-                  aria-label={step}
-                  className="rounded-lg px-2 text-xs focus-visible:ring-[var(--accent-color)] data-[state=on]:bg-[var(--accent-color)] data-[state=on]:text-[var(--accent-color-foreground)] sm:text-sm"
-                >
-                  {MEMBERSHIP_PATH_LABELS[step]}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <p className="text-xs text-muted-foreground">
-              {MEMBERSHIP_PATH_DESCRIPTIONS[membershipType]}
-            </p>
-          </div>
+          <MembershipFactsFields
+            value={facts}
+            onChange={setFacts}
+            disabled={isSaving}
+            idPrefix="add-person"
+          />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
@@ -193,7 +173,7 @@ export function AddPersonDialog({
             </div>
           </div>
 
-          {isMemberType(membershipType) && (
+          {facts.has201File && (
             <MemberSinceField
               key={`${formKey}-member-since`}
               disabled={isSaving}

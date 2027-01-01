@@ -10,19 +10,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { MembershipFactsFields } from "./membership-facts-fields";
 import { Loader2, Sparkles } from "lucide-react";
 import {
   getMembershipDisplayLabel,
-  isMemberType,
-  MEMBERSHIP_TYPE_OPTIONS,
+  getMembershipFacts,
+  type MembershipFacts,
 } from "@/lib/membership-path";
 import type { MembershipType } from "@/lib/people";
 import { MemberSinceField } from "./member-since-field";
@@ -32,11 +25,13 @@ interface ChangeMembershipDialogProps {
   onOpenChange: (open: boolean) => void;
   personName: string;
   currentMembershipType: MembershipType;
+  has201File?: boolean;
+  isWorkingInChurch?: boolean;
   memberSince: string;
   visitDate?: string;
   /** memberSince is passed only when this change makes them a member. */
   onConfirm: (
-    membershipType: MembershipType,
+    facts: MembershipFacts,
     memberSince?: string,
   ) => void | Promise<void>;
   isSaving?: boolean;
@@ -47,32 +42,43 @@ export function ChangeMembershipDialog({
   onOpenChange,
   personName,
   currentMembershipType,
+  has201File,
+  isWorkingInChurch,
   memberSince,
   visitDate,
   onConfirm,
   isSaving = false,
 }: ChangeMembershipDialogProps) {
-  const [membershipType, setMembershipType] = useState<MembershipType>(
-    currentMembershipType,
-  );
+  const currentFacts = getMembershipFacts({
+    membershipType: currentMembershipType,
+    has201File,
+    isWorkingInChurch,
+  });
+  const [facts, setFacts] = useState(currentFacts);
   const [newMemberSince, setNewMemberSince] = useState("");
 
   useEffect(() => {
     if (open) {
-      setMembershipType(currentMembershipType);
+      setFacts(
+        getMembershipFacts({
+          membershipType: currentMembershipType,
+          has201File,
+          isWorkingInChurch,
+        }),
+      );
       setNewMemberSince("");
     }
-  }, [open, currentMembershipType]);
+  }, [open, currentMembershipType, has201File, isWorkingInChurch]);
 
   const currentLabel = getMembershipDisplayLabel(
     currentMembershipType,
     visitDate,
   );
-  const hasChange = membershipType !== currentMembershipType;
+  const hasChange =
+    facts.has201File !== currentFacts.has201File ||
+    facts.isWorkingInChurch !== currentFacts.isWorkingInChurch;
   const askMemberSince =
-    isMemberType(membershipType) &&
-    !isMemberType(currentMembershipType) &&
-    !memberSince;
+    facts.has201File && !currentFacts.has201File && !memberSince;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -80,11 +86,12 @@ export function ChangeMembershipDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5" />
-            Change membership
+            Update 201 file & church work
           </DialogTitle>
           <DialogDescription>
-            Update where <strong>{personName}</strong> is on the journey. Only
-            membership is changed — other profile details stay the same.
+            Record the 201 file and church work for{" "}
+            <strong>{personName}</strong>. Their classification follows these
+            two fields.
           </DialogDescription>
         </DialogHeader>
 
@@ -94,26 +101,12 @@ export function ChangeMembershipDialog({
             <span className="font-medium">{currentLabel}</span>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="change-membership-type">New membership</Label>
-            <Select
-              value={membershipType}
-              onValueChange={value =>
-                setMembershipType(value as MembershipType)
-              }
-            >
-              <SelectTrigger id="change-membership-type" className="rounded-xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MEMBERSHIP_TYPE_OPTIONS.map(option => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <MembershipFactsFields
+            value={facts}
+            onChange={setFacts}
+            disabled={isSaving}
+            idPrefix="change-membership"
+          />
 
           {askMemberSince && (
             <MemberSinceField
@@ -138,10 +131,7 @@ export function ChangeMembershipDialog({
             type="button"
             disabled={isSaving || !hasChange}
             onClick={() =>
-              void onConfirm(
-                membershipType,
-                askMemberSince ? newMemberSince : undefined,
-              )
+              void onConfirm(facts, askMemberSince ? newMemberSince : undefined)
             }
             className="rounded-xl bg-[var(--accent-color)] text-[var(--accent-color-foreground)] hover:bg-[var(--accent-color-muted)] focus-visible:ring-[var(--accent-color)]"
           >
@@ -151,7 +141,7 @@ export function ChangeMembershipDialog({
                 Saving…
               </>
             ) : (
-              "Save membership"
+              "Save changes"
             )}
           </Button>
         </DialogFooter>

@@ -53,7 +53,7 @@ describe("buildPeopleDirectorySummary", () => {
       active: 4,
       inLifeGroups: 0,
       prospects: 2,
-      members: 1,
+      members: 2,
       attenders: 1,
       workers: 1,
       volunteers: 1,

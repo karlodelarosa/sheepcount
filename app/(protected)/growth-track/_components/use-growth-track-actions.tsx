@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useGrowthTrack } from "@/lib/growth-track";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
@@ -27,9 +28,9 @@ export function useGrowthTrackActions() {
     assignToLifeGroup,
     enrollInDiscipleship,
     logOutreach,
-    advanceStage,
     isSaving,
   } = useGrowthTrack();
+  const router = useRouter();
   const { cellGroups, cellGroupMembers, lifeGroups } = useGroupsMinistry();
   const { people } = usePeople();
   const { tracks } = useDiscipleship();
@@ -73,12 +74,12 @@ export function useGrowthTrackActions() {
         case "log_contact":
           await logOutreach(person.id, "contact");
           break;
-        case "advance_to_worker":
-          await advanceStage(person.id, "Worker", "Promoted to worker stage");
+        case "review_membership":
+          router.push(`/people/${person.id}`);
           break;
       }
     },
-    [moveToFollowUp, logOutreach, advanceStage],
+    [moveToFollowUp, logOutreach, router],
   );
 
   const handlePersonAction = useCallback(

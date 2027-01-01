@@ -49,7 +49,7 @@ export interface NextStepAction {
     | "enroll_discipleship"
     | "log_visitation"
     | "log_contact"
-    | "advance_to_worker";
+    | "review_membership";
 }
 
 export type ActionHubSection =

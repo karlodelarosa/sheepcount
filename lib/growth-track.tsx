@@ -42,7 +42,7 @@ export type GrowthTrackActionType =
   | "enroll_discipleship"
   | "log_visitation"
   | "log_contact"
-  | "advance_to_worker";
+  | "review_membership";
 
 type GrowthTrackContextValue = {
   growthPeople: GrowthTrackPerson[];
@@ -219,7 +219,19 @@ export function GrowthTrackProvider({
       if (!organizationId) return false;
 
       const person = people.find(p => p.id === personId);
-      if (!person) return false;
+      if (!person || person.isVisitor) return false;
+      if (
+        stage === "Worker" &&
+        !(person.has201File && person.isWorkingInChurch)
+      ) {
+        toast.error(
+          "Worker requires a confirmed 201 file and working in church",
+          {
+            description: "Update both fields in People details first.",
+          },
+        );
+        return false;
+      }
 
       setIsSaving(true);
       try {

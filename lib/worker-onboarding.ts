@@ -73,8 +73,10 @@ export function isEligibleWorkerCandidate(
 ): boolean {
   return (
     person.status === "Active" &&
+    !person.isVisitor &&
     (person.membershipType === "Member" ||
-      person.membershipType === "Attender") &&
+      person.membershipType === "Attender" ||
+      person.membershipType === "Volunteer Worker") &&
     !existingCandidatePersonIds.has(person.id)
   );
 }

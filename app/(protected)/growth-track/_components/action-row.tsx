@@ -4,7 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { PersonAvatar } from "@/app/(protected)/people/_components/person-detail-ui";
-import { getMembershipDisplayColor } from "@/lib/membership-path";
+import {
+  getMembershipDisplayColor,
+  getMembershipDisplayLabel,
+} from "@/lib/membership-path";
 import type { GrowthTrackPerson } from "../_lib/types";
 import {
   formatLastActive,
@@ -42,7 +45,7 @@ export function ActionRow({
           <Badge
             className={`rounded-md text-xs font-normal ${getMembershipDisplayColor(person.membershipType)}`}
           >
-            {person.membershipType}
+            {getMembershipDisplayLabel(person.membershipType)}
           </Badge>
           {person.householdName && (
             <span className="text-xs text-muted-foreground">

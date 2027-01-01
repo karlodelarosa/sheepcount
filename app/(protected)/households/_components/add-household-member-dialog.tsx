@@ -21,7 +21,8 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import { usePeople } from "@/lib/people";
-import type { MembershipType } from "@/lib/people";
+import { MembershipFactsFields } from "@/app/(protected)/people/_components/membership-facts-fields";
+import { classificationForMembershipFacts } from "@/lib/membership-path";
 
 interface AddHouseholdMemberDialogProps {
   open: boolean;
@@ -37,6 +38,10 @@ export function AddHouseholdMemberDialog({
   householdName,
 }: AddHouseholdMemberDialogProps) {
   const { addPersonToHousehold, isSaving } = usePeople();
+  const [facts, setFacts] = useState({
+    has201File: false,
+    isWorkingInChurch: false,
+  });
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -47,6 +52,7 @@ export function AddHouseholdMemberDialog({
   });
 
   const resetForm = () => {
+    setFacts({ has201File: false, isWorkingInChurch: false });
     setFormData({
       firstName: "",
       lastName: "",
@@ -66,7 +72,8 @@ export function AddHouseholdMemberDialog({
       email: formData.email || undefined,
       birthdate: formData.birthdate || undefined,
       role: formData.role || "Single",
-      membershipType: "Member" as MembershipType,
+      ...facts,
+      membershipType: classificationForMembershipFacts(facts),
     });
     if (person) {
       onOpenChange(false);
@@ -79,12 +86,16 @@ export function AddHouseholdMemberDialog({
       <DialogContent className="sm:max-w-[500px] border-slate-200/60">
         <DialogHeader>
           <DialogTitle>Add Household Member</DialogTitle>
-          <DialogDescription>
-            Add a new church member to {householdName}
-          </DialogDescription>
+          <DialogDescription>Add a person to {householdName}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="grid gap-4 py-4">
+            <MembershipFactsFields
+              value={facts}
+              onChange={setFacts}
+              disabled={isSaving}
+              idPrefix="household-person"
+            />
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="first-name">First Name</Label>

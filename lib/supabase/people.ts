@@ -3,6 +3,8 @@ import { formatPersonName } from "@/lib/person-name";
 import {
   evangelismStageForMembershipType,
   isMembershipPathType,
+  getMembershipFacts,
+  classificationForMembershipFacts,
 } from "@/lib/membership-path";
 import type {
   AddPersonInput,
@@ -42,6 +44,9 @@ type DbPersonRow = {
   membership_type: string;
   evangelism_stage: string;
   is_prospect: boolean;
+  is_visitor: boolean;
+  has_201_file: boolean;
+  is_working_in_church: boolean;
   join_date: string;
   first_attendance: string | null;
   member_since: string | null;
@@ -103,6 +108,12 @@ function toPerson(row: DbPersonRow): Person {
     birthdate: row.birthdate ?? "",
     gender: (row.gender as PersonGender | null) ?? null,
     isProspect: row.is_prospect,
+    isVisitor: row.is_visitor ?? false,
+    ...getMembershipFacts({
+      membershipType: row.membership_type as MembershipType,
+      has201File: row.has_201_file,
+      isWorkingInChurch: row.is_working_in_church,
+    }),
     role: row.role,
     householdId: row.household_id,
     householdName: getHouseholdName(row.households),
@@ -135,6 +146,9 @@ const personSelect = `
   membership_type,
   evangelism_stage,
   is_prospect,
+  is_visitor,
+  has_201_file,
+  is_working_in_church,
   join_date,
   first_attendance,
   member_since,
@@ -196,7 +210,15 @@ export async function createPersonInHousehold(
 ): Promise<Person> {
   const { firstName, middleName, lastName } = buildNameFields(input);
 
-  const membershipType = input.membershipType;
+  const facts = getMembershipFacts(input);
+  const membershipType =
+    input.has201File !== undefined || input.isWorkingInChurch !== undefined
+      ? !facts.has201File &&
+        !facts.isWorkingInChurch &&
+        ["Prospect", "For Evangelism"].includes(input.membershipType)
+        ? input.membershipType
+        : classificationForMembershipFacts(facts)
+      : input.membershipType;
   const isProspect = membershipType === "Prospect";
   const evangelismStage =
     input.evangelismStage ??
@@ -220,6 +242,8 @@ export async function createPersonInHousehold(
       birthdate: input.birthdate?.trim() || null,
       gender: input.gender ?? null,
       is_prospect: isProspect,
+      has_201_file: facts.has201File,
+      is_working_in_church: facts.isWorkingInChurch,
       role: input.role?.trim() || "Single",
       status: "Active",
       membership_type: membershipType,
@@ -243,7 +267,15 @@ export async function createPerson(
 ): Promise<Person> {
   const { firstName, middleName, lastName } = buildNameFields(input);
 
-  const membershipType = input.membershipType;
+  const facts = getMembershipFacts(input);
+  const membershipType =
+    input.has201File !== undefined || input.isWorkingInChurch !== undefined
+      ? !facts.has201File &&
+        !facts.isWorkingInChurch &&
+        ["Prospect", "For Evangelism"].includes(input.membershipType)
+        ? input.membershipType
+        : classificationForMembershipFacts(facts)
+      : input.membershipType;
   const isProspect = membershipType === "Prospect";
   const evangelismStage =
     input.evangelismStage ??
@@ -266,6 +298,8 @@ export async function createPerson(
       birthdate: input.birthdate?.trim() || null,
       gender: input.gender ?? null,
       is_prospect: isProspect,
+      has_201_file: facts.has201File,
+      is_working_in_church: facts.isWorkingInChurch,
       role: "Single",
       status: "Active",
       membership_type: membershipType,
@@ -328,6 +362,10 @@ export async function updatePerson(
   if (input.role !== undefined) updates.role = input.role;
   if (input.status !== undefined) updates.status = input.status;
   if (input.isProspect !== undefined) updates.is_prospect = input.isProspect;
+  if (input.isVisitor !== undefined) updates.is_visitor = input.isVisitor;
+  if (input.has201File !== undefined) updates.has_201_file = input.has201File;
+  if (input.isWorkingInChurch !== undefined)
+    updates.is_working_in_church = input.isWorkingInChurch;
   if (input.householdId !== undefined) updates.household_id = input.householdId;
 
   if (input.isProspect === true) {

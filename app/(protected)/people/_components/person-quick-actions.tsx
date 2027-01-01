@@ -34,7 +34,7 @@ export function PersonQuickActions({
 }: PersonQuickActionsProps) {
   const actions: QuickAction[] = [
     {
-      label: "Change membership",
+      label: "201 file & church work",
       icon: Sparkles,
       onClick: onChangeMembership,
     },

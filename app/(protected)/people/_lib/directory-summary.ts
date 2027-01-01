@@ -1,3 +1,4 @@
+import { isMemberType } from "@/lib/membership-path";
 import type { MembershipType, PersonStatus } from "@/lib/people";
 
 type DirectoryPerson = {
@@ -40,7 +41,8 @@ export function buildPeopleDirectorySummary(
     prospects: people.filter(
       person => person.isProspect || person.membershipType === "Prospect",
     ).length,
-    members: people.filter(person => person.membershipType === "Member").length,
+    members: people.filter(person => isMemberType(person.membershipType))
+      .length,
     attenders: people.filter(person => person.membershipType === "Attender")
       .length,
     workers: people.filter(person => person.membershipType === "Worker").length,

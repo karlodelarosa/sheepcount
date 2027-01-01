@@ -179,7 +179,7 @@ describe("worker onboarding helpers", () => {
     ).toHaveLength(1);
   });
 
-  it("separates paid workers from volunteer workers", () => {
+  it("separates members working in church from volunteers", () => {
     expect(
       splitServingPeople([
         person({ id: "w", membershipType: "Worker" }),
@@ -191,4 +191,16 @@ describe("worker onboarding helpers", () => {
       volunteers: [expect.objectContaining({ id: "v" })],
     });
   });
+});
+
+it("allows volunteers to complete training while excluding visitors", () => {
+  expect(
+    isEligibleWorkerCandidate(
+      person({ membershipType: "Volunteer Worker" }),
+      new Set(),
+    ),
+  ).toBe(true);
+  expect(
+    isEligibleWorkerCandidate(person({ isVisitor: true }), new Set()),
+  ).toBe(false);
 });

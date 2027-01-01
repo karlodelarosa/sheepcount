@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { MembershipFactsFields } from "./membership-facts-fields";
 import { useRouter } from "next/navigation";
 import {
   AtSign,
@@ -29,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  getMembershipFacts,
   getMembershipDisplayColor,
   getMembershipDisplayLabel,
   isMemberType,
@@ -131,12 +134,17 @@ export function PersonOverviewSection({
   cellGroup,
 }: PersonOverviewSectionProps) {
   const router = useRouter();
+  const [facts, setFacts] = useState(() => getMembershipFacts(person));
+  useEffect(() => {
+    setFacts(getMembershipFacts(person));
+  }, [person, isEditing]);
+  const savedFacts = getMembershipFacts(person);
   const firstAttendance = person.firstAttendance || person.joinDate;
   const groupName = cellGroup?.group?.name ?? lifeGroups[0]?.group?.name;
 
   return (
     <div className="space-y-4">
-      <PersonPastoralAlert status={pastoralStatus} />
+      {!person.isVisitor && <PersonPastoralAlert status={pastoralStatus} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <section
@@ -294,6 +302,36 @@ export function PersonOverviewSection({
                       </SelectContent>
                     </Select>
                   </div>
+                  <div className="sm:col-span-2">
+                    <MembershipFactsFields
+                      value={facts}
+                      onChange={setFacts}
+                      disabled={isSaving}
+                      idPrefix="person-details"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 rounded-xl border border-border/70 p-4">
+                    <div className="flex items-center gap-3">
+                      <input
+                        id="isVisitor"
+                        name="isVisitor"
+                        type="checkbox"
+                        defaultChecked={person.isVisitor ?? false}
+                        disabled={isSaving}
+                        aria-describedby="visitor-description"
+                        className="size-4 rounded accent-[var(--accent-color)]"
+                      />
+                      <Label htmlFor="isVisitor">Visitor</Label>
+                    </div>
+                    <p
+                      id="visitor-description"
+                      className="mt-2 text-sm text-muted-foreground"
+                    >
+                      Keep their profile and attendance, but exclude them from
+                      the member journey and its follow-up lists. Uncheck to
+                      include them again.
+                    </p>
+                  </div>
                 </div>
                 <div className="flex justify-end border-t border-border/60 pt-4">
                   <Button
@@ -339,6 +377,26 @@ export function PersonOverviewSection({
               description="Membership and church connections"
             />
             <div className="mt-4">
+              <DetailRow icon={IdCard} label="201 file">
+                {savedFacts.has201File ? "Confirmed" : "Not confirmed"}
+              </DetailRow>
+              <DetailRow icon={Network} label="Working in church">
+                {savedFacts.isWorkingInChurch ? "Yes" : "No"}
+              </DetailRow>
+              <DetailRow icon={User} label="Visitor tag">
+                {person.isVisitor ? (
+                  <span>
+                    <Badge variant="secondary" className="rounded-full">
+                      Visitor
+                    </Badge>
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                      Excluded from the member journey and its follow-up lists
+                    </span>
+                  </span>
+                ) : (
+                  "Not tagged as a visitor"
+                )}
+              </DetailRow>
               <DetailRow icon={Sparkles} label="Membership">
                 <Badge
                   className={cn(

@@ -1,3 +1,7 @@
+import {
+  getMembershipFacts,
+  membershipUpdateForPerson,
+} from "@/lib/membership-path";
 import type { CellGroup, CellGroupMember } from "@/lib/supabase/cell-groups";
 import type { DiscipleshipEnrollment } from "@/lib/supabase/discipleship";
 import type { GrowthTrackActivity } from "@/lib/supabase/growth-track";
@@ -26,7 +30,7 @@ const GROWTH_MEMBERSHIP_TYPES = new Set([
 ]);
 
 export function isGrowthTrackCandidate(person: Person): boolean {
-  if (person.status !== "Active") return false;
+  if (person.status !== "Active" || person.isVisitor) return false;
   if (PIPELINE_STAGES.includes(person.evangelismStage)) return true;
   return GROWTH_MEMBERSHIP_TYPES.has(person.membershipType);
 }
@@ -169,7 +173,11 @@ export function buildGrowthTrackPeople(
 
   return people
     .filter(isGrowthTrackCandidate)
-    .map(person => {
+    .map(source => {
+      const person = {
+        ...source,
+        ...membershipUpdateForPerson(source, getMembershipFacts(source)),
+      };
       const personActivities = getPersonActivities(person.id, activities);
       const cellMembership = getPersonCellGroup(person.id);
       const lifeMemberships = lifeGroupMembers.filter(

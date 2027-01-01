@@ -23,6 +23,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useGroupsMinistry } from "@/lib/groups-ministry";
+import { usePeople } from "@/lib/people";
+import {
+  getMembershipFacts,
+  getMembershipDisplayLabel,
+} from "@/lib/membership-path";
 import type { WorkerOnboardingCandidate } from "@/lib/worker-onboarding";
 import { useWorkerOnboarding } from "@/lib/worker-onboarding-context";
 
@@ -172,9 +177,12 @@ export function DeployCandidateDialog({
   const { workMinistries, getMinistryTeams, getTeamRoleOptions } =
     useGroupsMinistry();
   const { isSaving, deployCandidate } = useWorkerOnboarding();
-  const [membershipType, setMembershipType] = useState<
-    "Worker" | "Volunteer Worker"
-  >("Volunteer Worker");
+  const { people } = usePeople();
+  const person = people.find(person => person.id === candidate?.personId);
+  const membershipType =
+    person && getMembershipFacts(person).has201File
+      ? "Worker"
+      : "Volunteer Worker";
   const [ministryId, setMinistryId] = useState("");
   const [teamId, setTeamId] = useState("none");
   const [role, setRole] = useState("Member");
@@ -190,7 +198,6 @@ export function DeployCandidateDialog({
 
   useEffect(() => {
     if (!open) return;
-    setMembershipType("Volunteer Worker");
     setMinistryId(candidate?.targetMinistryId ?? "");
     setTeamId("none");
     setRole("Member");
@@ -223,29 +230,19 @@ export function DeployCandidateDialog({
         <DialogHeader>
           <DialogTitle>Deploy {personName}</DialogTitle>
           <DialogDescription>
-            Promote this person and create their ministry assignment in one
-            step.
+            Record church work and create their ministry assignment. Their 201
+            file confirmation stays unchanged.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label>Membership type</Label>
-            <Select
-              value={membershipType}
-              onValueChange={value =>
-                setMembershipType(value as "Worker" | "Volunteer Worker")
-              }
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Volunteer Worker">
-                  Volunteer Worker
-                </SelectItem>
-                <SelectItem value="Worker">Worker</SelectItem>
-              </SelectContent>
-            </Select>
+            <p className="text-sm font-medium">
+              Classification: {getMembershipDisplayLabel(membershipType)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Worker requires a confirmed 201 file. Without one, they serve as a
+              Volunteer.
+            </p>
           </div>
           <div className="space-y-2 sm:col-span-2">
             <Label>Ministry</Label>

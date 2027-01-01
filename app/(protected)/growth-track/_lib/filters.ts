@@ -166,9 +166,9 @@ export function getNextStepAction(person: GrowthTrackPerson): NextStepAction {
       };
     case "Discipleship":
       return {
-        label: "Advance to Worker",
+        label: "Review 201 file & church work",
         variant: "outline",
-        action: "advance_to_worker",
+        action: "review_membership",
       };
     case "Worker":
       return {

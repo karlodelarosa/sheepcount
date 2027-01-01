@@ -15,7 +15,7 @@ import { getOrganizationId } from "@/lib/supabase/tenant";
 import {
   defaultsForMembershipType,
   evangelismStageForMembershipType,
-  getNextMembershipPathType,
+  membershipUpdateForPerson,
 } from "@/lib/membership-path";
 import {
   createPerson as createPersonDb,
@@ -81,6 +81,10 @@ export interface Person {
   birthdate: string;
   gender: PersonGender | null;
   isProspect: boolean;
+  /** Visitors stay in the directory but are excluded from the member journey. */
+  isVisitor?: boolean;
+  has201File?: boolean;
+  isWorkingInChurch?: boolean;
   role: string;
   householdId: string | null;
   householdName: string;
@@ -113,6 +117,8 @@ export type AddPersonInput = {
   gender?: PersonGender | null;
   membershipType: MembershipType;
   evangelismStage?: EvangelismStage;
+  has201File?: boolean;
+  isWorkingInChurch?: boolean;
   firstAttendance?: string;
   memberSince?: string;
 };
@@ -128,6 +134,9 @@ export type UpdatePersonInput = Partial<
     | "birthdate"
     | "gender"
     | "isProspect"
+    | "isVisitor"
+    | "has201File"
+    | "isWorkingInChurch"
     | "email"
     | "role"
     | "householdId"
@@ -162,10 +171,6 @@ type PeopleContextValue = {
     options?: { quiet?: boolean },
   ) => Promise<Person | null>;
   deletePerson: (id: string) => Promise<boolean>;
-  promoteAlongPath: (
-    id: string,
-    memberSince?: string,
-  ) => Promise<Person | null>;
   assignToHousehold: (
     personId: string,
     householdId: string,
@@ -319,7 +324,7 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
 
-      const payload = { ...input };
+      let payload = { ...input };
 
       if (input.membershipType !== undefined) {
         const defaults = defaultsForMembershipType(input.membershipType);
@@ -342,6 +347,8 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
             evangelismStageForMembershipType("Attender");
         }
       }
+
+      payload = membershipUpdateForPerson(existing, payload);
 
       setIsSaving(true);
       try {
@@ -403,30 +410,6 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
       }
     },
     [organizationId, people, refreshPeople, refreshSession, supabase],
-  );
-
-  const promoteAlongPath = useCallback(
-    async (id: string, memberSince?: string): Promise<Person | null> => {
-      const person = people.find(p => p.id === id);
-      if (!person) {
-        toast.error("Person not found");
-        return null;
-      }
-
-      const nextType = getNextMembershipPathType(person.membershipType);
-      if (!nextType) {
-        toast.error("Already at the highest step on the journey");
-        return null;
-      }
-
-      return updatePerson(id, {
-        isProspect: false,
-        membershipType: nextType,
-        evangelismStage: evangelismStageForMembershipType(nextType),
-        ...(memberSince !== undefined ? { memberSince } : {}),
-      });
-    },
-    [people, updatePerson],
   );
 
   const assignToHousehold = useCallback(
@@ -767,7 +750,6 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
         addPerson,
         updatePerson,
         deletePerson,
-        promoteAlongPath,
         assignToHousehold,
         addHousehold,
         addPersonToHousehold,

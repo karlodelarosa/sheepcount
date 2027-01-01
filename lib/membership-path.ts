@@ -1,6 +1,81 @@
-import type { EvangelismStage, MembershipType } from "@/lib/people";
+import type {
+  EvangelismStage,
+  MembershipType,
+  Person,
+  UpdatePersonInput,
+} from "@/lib/people";
 
-/** The primary journey from first visit to full ministry worker. */
+export type MembershipFacts = {
+  has201File: boolean;
+  isWorkingInChurch: boolean;
+};
+
+export function getMembershipFacts(
+  person: Pick<Person, "membershipType" | "has201File" | "isWorkingInChurch">,
+): MembershipFacts {
+  return {
+    has201File: person.has201File ?? isMemberType(person.membershipType),
+    isWorkingInChurch:
+      person.isWorkingInChurch ??
+      ["Worker", "Volunteer Worker"].includes(person.membershipType),
+  };
+}
+
+export function classificationForMembershipFacts(
+  facts: MembershipFacts,
+): MembershipType {
+  if (facts.has201File) return facts.isWorkingInChurch ? "Worker" : "Member";
+  return facts.isWorkingInChurch ? "Volunteer Worker" : "Attender";
+}
+
+export function membershipUpdateForPerson(
+  person: Pick<
+    Person,
+    "membershipType" | "evangelismStage" | "has201File" | "isWorkingInChurch"
+  >,
+  input: UpdatePersonInput,
+): UpdatePersonInput {
+  if (
+    input.has201File === undefined &&
+    input.isWorkingInChurch === undefined &&
+    input.membershipType === undefined
+  )
+    return { ...input };
+  const current = getMembershipFacts(person);
+  const base =
+    input.membershipType === undefined
+      ? current
+      : getMembershipFacts({ membershipType: input.membershipType });
+  const facts = {
+    has201File: input.has201File ?? base.has201File,
+    isWorkingInChurch: input.isWorkingInChurch ?? base.isWorkingInChurch,
+  };
+  const outreachType = input.membershipType ?? person.membershipType;
+  const membershipType =
+    !facts.has201File &&
+    !facts.isWorkingInChurch &&
+    (outreachType === "Prospect" || outreachType === "For Evangelism")
+      ? outreachType
+      : classificationForMembershipFacts(facts);
+  let evangelismStage = input.evangelismStage ?? person.evangelismStage;
+  if (membershipType === "Worker") evangelismStage = "Worker";
+  else if (evangelismStage === "Worker")
+    evangelismStage =
+      facts.has201File || facts.isWorkingInChurch
+        ? "Discipleship"
+        : "Follow-up";
+  else if (facts.has201File && !current.has201File)
+    evangelismStage = "Discipleship";
+  return {
+    ...input,
+    ...facts,
+    membershipType,
+    evangelismStage,
+    isProspect: membershipType === "Prospect",
+  };
+}
+
+/** Legacy classification values retained for storage compatibility. */
 export const MEMBERSHIP_PATH = [
   "Attender",
   "Member",
@@ -20,9 +95,9 @@ export const MEMBERSHIP_PATH_LABELS: Record<MembershipPathType, string> = {
 export const MEMBERSHIP_PATH_DESCRIPTIONS: Record<MembershipPathType, string> =
   {
     Attender: "Regular attendee, not yet a member",
-    Member: "Official church member",
-    "Volunteer Worker": "Serves in ministry as a volunteer",
-    Worker: "Committed ministry worker or leader",
+    Member: "201 file confirmed; not working in church",
+    "Volunteer Worker": "Working in church without a 201 file",
+    Worker: "201 file confirmed and working in church",
   };
 
 export function isMembershipPathType(
@@ -31,26 +106,9 @@ export function isMembershipPathType(
   return (MEMBERSHIP_PATH as readonly string[]).includes(type);
 }
 
-/** Member, Volunteer, and Worker all count as church members. */
+/** A confirmed 201 file makes someone a member, whether or not they work. */
 export function isMemberType(type: MembershipType): boolean {
-  return getMembershipPathIndex(type) >= MEMBERSHIP_PATH.indexOf("Member");
-}
-
-export function getMembershipPathIndex(type: MembershipType): number {
-  const index = MEMBERSHIP_PATH.indexOf(type as MembershipPathType);
-  return index === -1 ? -1 : index;
-}
-
-export function getNextMembershipPathType(
-  type: MembershipType,
-): MembershipPathType | null {
-  if (type === "Prospect" || type === "For Evangelism") {
-    return "Attender";
-  }
-
-  const index = getMembershipPathIndex(type);
-  if (index === -1 || index >= MEMBERSHIP_PATH.length - 1) return null;
-  return MEMBERSHIP_PATH[index + 1];
+  return type === "Member" || type === "Worker";
 }
 
 export function evangelismStageForMembershipType(
@@ -62,6 +120,7 @@ export function evangelismStageForMembershipType(
     case "Member":
       return "Discipleship";
     case "Volunteer Worker":
+      return "Follow-up";
     case "Worker":
       return "Worker";
   }

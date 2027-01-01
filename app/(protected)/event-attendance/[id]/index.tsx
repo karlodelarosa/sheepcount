@@ -1,5 +1,7 @@
 "use client";
 
+import { getMembershipDisplayLabel } from "@/lib/membership-path";
+
 import { PageSkeleton } from "@/components/page-skeleton";
 
 import { useMemo, useState } from "react";
@@ -270,7 +272,7 @@ export function EventDetailView({ eventId }: EventDetailViewProps) {
                   <div>
                     <p className="font-medium">{person.name}</p>
                     <p className="text-muted-foreground">
-                      {person.membershipType}
+                      {getMembershipDisplayLabel(person.membershipType)}
                     </p>
                   </div>
                   <span className="text-muted-foreground">
