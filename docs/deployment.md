@@ -39,3 +39,21 @@ Verify the live sign-in page has no JavaScript errors after deployment.
 ## Reward-shop release
 
 The shared reward migrations and both application deployments are complete. The [reward-shop release record](circles-reward-shop.md#production-release-record) contains source revisions, live and rollback Worker versions, backup/restore evidence, and production verification results.
+
+## January 2, 2027 Circles management layout release
+
+Refreshed Accounts, Reward shop, and Personal rewards & milestones to match the
+approved layouts. Accounts retain the existing search and access controls;
+rewards retain catalog editing, handover, settings, and milestone behavior.
+The rewards sidebar and shop tabs share the same selection. Narrow screens
+stack the layout and keep wide tables inside horizontal scroll containers.
+
+Release checks: 167 unit tests and 8 Circles Storybook browser tests pass;
+changed-file ESLint, TypeScript, and responsive checks at 320, 768, 1024, and
+1440 pixels pass. The production dependency audit reports zero vulnerabilities.
+This layout update requires no additional database migrations. Earlier reward
+migrations on the branch were already applied in the reward-shop release above.
+
+The preceding SheepCount Worker version is
+`4c0ffdae-5839-4e07-9f22-2647b848619b`. Use the documented Wrangler rollback
+procedure to restore it if needed, preserving the shared database schema.
