@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   challengeDates,
   createOrganizationChallenge,
+  updateOrganizationChallenge,
+  challengeStatus,
+  challengeToInput,
 } from "./circles-challenges";
 
 describe("organization challenges", () => {
@@ -60,4 +63,80 @@ describe("organization challenges", () => {
       ],
     ]);
   });
+});
+
+const existing = {
+  id: "challenge-a",
+  week: 3,
+  title: "Into the Word",
+  mission: "Read John 4",
+  details: ["Read the chapter", "Share a reflection"],
+  icebreaker: "What stood out?",
+  starts_at: "2027-01-03T16:00:00.000Z",
+  ends_at: "2027-01-10T16:00:00.000Z",
+  requires_photo: true,
+  badge_key: "word" as const,
+  badge_title: "Into the Word",
+  published: true,
+};
+it("prefills every editable field using the Manila calendar date", () => {
+  expect(challengeToInput(existing)).toEqual({
+    title: existing.title,
+    mission: existing.mission,
+    details: "Read the chapter\nShare a reflection",
+    icebreaker: existing.icebreaker,
+    startDate: "2027-01-04",
+    requiresPhoto: true,
+    badgeKey: "word",
+    badgeTitle: existing.badge_title,
+  });
+});
+it("updates the existing organization challenge and propagates save failures", async () => {
+  const calls: unknown[] = [];
+  const client = {
+    rpc: async (...args: unknown[]) => {
+      calls.push(args);
+      return { data: null, error: { message: "Save failed" } };
+    },
+  };
+  await expect(
+    updateOrganizationChallenge(client as never, "org-a", existing.id, {
+      ...challengeToInput(existing),
+      title: " Updated title ",
+    }),
+  ).rejects.toEqual({ message: "Save failed" });
+  expect(calls).toEqual([
+    [
+      "update_circle_weekly_challenge",
+      {
+        p_organization_id: "org-a",
+        p_challenge_id: existing.id,
+        p_challenge: {
+          title: "Updated title",
+          mission: existing.mission,
+          details: existing.details,
+          icebreaker: existing.icebreaker,
+          starts_at: existing.starts_at,
+          ends_at: existing.ends_at,
+          requires_photo: true,
+          badge_key: "word",
+          badge_title: existing.badge_title,
+        },
+      },
+    ],
+  ]);
+});
+it("distinguishes disabled, scheduled and published challenges", () => {
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  expect(challengeStatus(existing, false, now)).toBe("Disabled");
+  expect(challengeStatus({ ...existing, published: false }, true, now)).toBe(
+    "Disabled",
+  );
+  expect(challengeStatus(existing, true, now)).toBe("Scheduled");
+  expect(challengeStatus(existing, true, Date.parse(existing.starts_at))).toBe(
+    "Published",
+  );
+  expect(challengeStatus(existing, true, Date.parse(existing.ends_at))).toBe(
+    "Published",
+  );
 });

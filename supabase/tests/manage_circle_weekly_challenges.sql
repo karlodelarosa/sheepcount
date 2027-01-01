@@ -1,4 +1,4 @@
--- Run after 20261231010000_manage_circle_weekly_challenges.sql in a local test database.
+-- Run after 20270101010000_edit_circle_weekly_challenges.sql in a local test database.
 -- Self-contained community-feed authorization, trigger, moderation, and
 -- notification coverage. Every fixture and state change is rolled back.
 BEGIN;
@@ -19,12 +19,10 @@ INSERT INTO public.organization_members(user_id,organization_id,role,status) VAL
 ('41000000-0000-0000-0000-000000000001','41000000-0000-0000-0000-000000000010','admin','active'),
 ('42000000-0000-0000-0000-000000000001','42000000-0000-0000-0000-000000000010','admin','active');
 
-ALTER TABLE public.people DISABLE TRIGGER enforce_people_limit_before_insert;
 INSERT INTO public.people(id,organization_id,first_name,last_name,email,birthdate,status,membership_type,evangelism_stage) VALUES
 ('41000000-0000-0000-0000-000000000101','41000000-0000-0000-0000-000000000010','Feed','Leader','feed-leader-a@example.test','1990-01-01','Active','Member','Small Group'),
 ('41000000-0000-0000-0000-000000000102','41000000-0000-0000-0000-000000000010','Feed','Member','feed-member-a@example.test','1991-01-01','Active','Member','Small Group'),
 ('42000000-0000-0000-0000-000000000101','42000000-0000-0000-0000-000000000010','Other','Member','feed-admin-b@example.test','1992-01-01','Active','Member','Small Group');
-ALTER TABLE public.people ENABLE TRIGGER enforce_people_limit_before_insert;
 
 INSERT INTO public.circle_user_links(organization_id,user_id,person_id,status) VALUES
 ('41000000-0000-0000-0000-000000000010','41000000-0000-0000-0000-000000000002','41000000-0000-0000-0000-000000000101','active'),
@@ -48,6 +46,42 @@ BEGIN
   IF NOT (payload->>'enabled')::boolean OR payload->'challenges'->0->>'id' <> id::text THEN
     RAISE EXCEPTION 'Published challenge did not persist and enable the shared schedule';
   END IF;
+  IF payload->'challenges'->0->'details' <> pg_temp.challenge_payload()->'details'
+    OR payload->'challenges'->0->>'badge_key' <> 'gratitude' THEN
+    RAISE EXCEPTION 'Management read omitted editable fields';
+  END IF;
+  PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010', id,
+    pg_temp.challenge_payload() || '{"title":"Edited mission"}'::jsonb);
+  payload := public.get_managed_circle_weekly_challenges('41000000-0000-0000-0000-000000000010');
+  IF payload->'challenges'->0->>'id' <> id::text OR payload->'challenges'->0->>'title' <> 'Edited mission'
+    OR NOT (payload->'challenges'->0->>'published')::boolean THEN
+    RAISE EXCEPTION 'Edit did not preserve identity and publication';
+  END IF;
+  BEGIN
+    PERFORM public.update_circle_weekly_challenge('42000000-0000-0000-0000-000000000010', id, pg_temp.challenge_payload());
+    RAISE EXCEPTION 'Cross-organization update succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010', '00000000-0000-0000-0000-000000000000', pg_temp.challenge_payload());
+    RAISE EXCEPTION 'Update accepted missing challenge';
+  EXCEPTION WHEN no_data_found THEN NULL; END;
+  BEGIN
+    PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010', id,
+      pg_temp.challenge_payload() || '{"details":[""]}'::jsonb);
+    RAISE EXCEPTION 'Edit accepted an empty mission step';
+  EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN
+    PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010', id,
+      pg_temp.challenge_payload() || '{"starts_at":"2026-12-21T00:00:00+08:00","ends_at":"2026-12-28T00:00:00+08:00"}'::jsonb);
+    RAISE EXCEPTION 'Edit accepted duplicate Monday';
+  EXCEPTION WHEN unique_violation THEN NULL; END;
+  PERFORM public.set_circle_weekly_challenges_enabled('41000000-0000-0000-0000-000000000010', false);
+  PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010', id, pg_temp.challenge_payload());
+  payload := public.get_managed_circle_weekly_challenges('41000000-0000-0000-0000-000000000010');
+  IF (payload->>'enabled')::boolean THEN
+    RAISE EXCEPTION 'Editing enabled a disabled schedule';
+  END IF;
+  PERFORM public.set_circle_weekly_challenges_enabled('41000000-0000-0000-0000-000000000010', true);
   BEGIN
     PERFORM public.create_circle_weekly_challenge('42000000-0000-0000-0000-000000000010',pg_temp.challenge_payload());
     RAISE EXCEPTION 'Cross-organization create succeeded';
@@ -91,6 +125,11 @@ BEGIN
   BEGIN
     PERFORM public.create_circle_weekly_challenge('41000000-0000-0000-0000-000000000010',pg_temp.challenge_payload());
     RAISE EXCEPTION 'Member created an organization challenge';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010',
+      (SELECT id FROM public.circle_weekly_challenges WHERE title='Serve together'), pg_temp.challenge_payload());
+    RAISE EXCEPTION 'Member edited an organization challenge';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN
     INSERT INTO public.circle_weekly_challenges(organization_id,week,title,mission,details,icebreaker,starts_at,ends_at,badge_key,badge_title)
