@@ -19,6 +19,7 @@ const routeTitles: Record<string, string> = {
   "bible-study": "Bible Studies",
   program: "Programs",
   "growth-track": "Growth Track",
+  outreach: "Outreach",
   "service-attendance": "Service Attendance",
   "event-attendance": "Event Attendance",
   properties: "Properties",

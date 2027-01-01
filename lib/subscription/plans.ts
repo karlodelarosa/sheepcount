@@ -23,6 +23,7 @@ import {
   DollarSign,
   HandCoins,
   Lightbulb,
+  Megaphone,
 } from "lucide-react";
 
 export type ModuleGroupKey =
@@ -58,6 +59,7 @@ export type ModuleItemKey =
   | "programs"
   | "leadership"
   | "growth_track"
+  | "outreach"
   | "properties"
   | "financial"
   | "goal_projects"
@@ -82,6 +84,7 @@ export type ViewRoute =
   | "service-attendance"
   | "event-attendance"
   | "growth-track"
+  | "outreach"
   | "water-baptism"
   | "weddings"
   | "dedications"
@@ -167,6 +170,7 @@ export const MODULE_ITEM_TO_GROUP: Record<
   programs: "development",
   leadership: "leadership",
   growth_track: "growth_track",
+  outreach: "growth_track",
   properties: "operations",
   financial: "finance_projects",
   goal_projects: "finance_projects",
@@ -193,6 +197,7 @@ export const MODULE_ITEM_TO_ROUTE: Record<ModuleItemKey, ViewRoute> = {
   programs: "program",
   leadership: "leadership",
   growth_track: "growth-track",
+  outreach: "outreach",
   properties: "properties",
   financial: "financial",
   goal_projects: "goal-projects",
@@ -353,6 +358,12 @@ export const SIDEBAR_MENU_REGISTRY: SidebarMenuGroupDef[] = [
         title: "Growth Track",
         icon: GitBranch,
         route: "growth-track",
+      },
+      {
+        key: "outreach",
+        title: "Outreach",
+        icon: Megaphone,
+        route: "outreach",
       },
     ],
   },

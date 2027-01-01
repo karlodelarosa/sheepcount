@@ -23,6 +23,7 @@ const PLAN_ITEM_LABELS: Partial<Record<ModuleItemKey, string>> = {
   dedications: "Child Dedication",
   memorials: "Memorial Records",
   growth_track: "Growth Track",
+  outreach: "Outreach",
   properties: "Properties",
   financial: "Financial",
   goal_projects: "Fundraising Campaigns",

@@ -37,6 +37,7 @@ const MODULE_ITEM_KEYS = new Set<ModuleItemKey>([
   "programs",
   "leadership",
   "growth_track",
+  "outreach",
   "properties",
   "financial",
   "goal_projects",
