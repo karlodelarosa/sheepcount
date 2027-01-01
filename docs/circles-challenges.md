@@ -25,6 +25,31 @@ Choose a challenge title or **⋯ → Edit challenge** to edit its saved fields.
 Saving updates the existing challenge, preserving its ID, series week, publication
 state, Bible reference, and the organization's schedule enablement.
 
+## Reviewing submissions
+
+Submissions count as soon as they are posted. Organization administrators can open
+**Review submissions** on a released challenge to see each story and photo, reject
+one with a reason (and an optional note), or undo a rejection.
+
+Rejecting hides the post and removes the completion, so its badge, XP and circle
+count go with it. The member is notified, sees the reason on the challenge page, and
+can submit again. A redo sent after the week ends is marked late. Circle leaders
+cannot reject, and un-hiding a rejected post through feed moderation is blocked.
+
+Shop points are taken back only up to the member's current balance. An accepted redo
+or an undo returns exactly the amount taken, never a second award. Redeemed items and
+earned milestone rewards are untouched. Points held by an open shop request count as
+spent: cancelling that request later refunds them, even after a rejection.
+
+An undo is unavailable once the member has sent a new submission, deleted the post,
+or removed a required photo. The review list shows the latest 200 submissions.
+
+Release order: deploy the Circles app first (it tolerates the old schema), then apply
+`20270102030000_circle_challenge_rejections.sql` once to the shared database, then
+deploy Ministry Lens. An older Circles build would label a rejection notice as a like.
+Test with `supabase/tests/circle_challenge_rejections.sql` on a migrated test database;
+it rolls back its fixtures. Both files are mirrored in the Circles repository.
+
 ## Migrations
 
 `20261219020000_weekly_challenge_schedule.sql` is copied unchanged from the Circles

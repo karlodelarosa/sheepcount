@@ -13,6 +13,12 @@ import {
   type ManagedChallengeSchedule,
   type OrganizationChallenge,
 } from "@/lib/supabase/circles-challenges";
+import {
+  loadChallengeSubmissions,
+  rejectChallengeSubmission,
+  restoreChallengeSubmission,
+} from "@/lib/supabase/circles-submissions";
+import { ChallengeSubmissionsDialog } from "./challenge-submissions";
 import { CreateChallengeDialog } from "./create-challenge-dialog";
 import { OrganizationChallengesList } from "./organization-challenges-list";
 
@@ -29,6 +35,14 @@ export function OrganizationChallenges({
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<OrganizationChallenge | null>(null);
+  const [reviewing, setReviewing] = useState<OrganizationChallenge | null>(
+    null,
+  );
+  const reviewingId = reviewing?.id ?? "";
+  const loadSubmissions = useCallback(
+    () => loadChallengeSubmissions(client, organizationId, reviewingId),
+    [client, organizationId, reviewingId],
+  );
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -50,6 +64,7 @@ export function OrganizationChallenges({
         schedule={schedule}
         loading={loading}
         error={error}
+        onReview={setReviewing}
         onEdit={challenge => {
           setEditing(challenge);
           setOpen(true);
@@ -79,6 +94,36 @@ export function OrganizationChallenges({
           </>
         }
       />
+      {reviewing && (
+        <ChallengeSubmissionsDialog
+          key={reviewing.id}
+          challenge={reviewing}
+          onLoad={loadSubmissions}
+          onClose={() => setReviewing(null)}
+          onReject={async (postId, reason, note) => {
+            const { points_removed } = await rejectChallengeSubmission(
+              client,
+              organizationId,
+              postId,
+              reason,
+              note,
+            );
+            toast.success(
+              points_removed
+                ? `Submission rejected. ${points_removed.toLocaleString()} points taken back.`
+                : "Submission rejected.",
+            );
+          }}
+          onRestore={async rejectionId => {
+            await restoreChallengeSubmission(
+              client,
+              organizationId,
+              rejectionId,
+            );
+            toast.success("Submission restored");
+          }}
+        />
+      )}
       {open && (
         <CreateChallengeDialog
           key={editing?.id ?? "create"}

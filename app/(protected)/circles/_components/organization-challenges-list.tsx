@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clock3,
   Heart,
+  Images,
   Layers,
   MoreHorizontal,
   PauseCircle,
@@ -68,12 +69,14 @@ export function OrganizationChallengesList({
   error = "",
   actions,
   onEdit,
+  onReview,
 }: {
   schedule: ManagedChallengeSchedule | null;
   loading?: boolean;
   error?: string;
   actions?: ReactNode;
   onEdit: (challenge: OrganizationChallenge) => void;
+  onReview?: (challenge: OrganizationChallenge) => void;
 }) {
   const openingEditor = useRef(false);
   const [filter, setFilter] = useState<string>("All Challenges");
@@ -296,6 +299,18 @@ export function OrganizationChallengesList({
                         <p className="mt-0.5 break-words text-sm text-muted-foreground">
                           {challenge.mission}
                         </p>
+                        {onReview && Date.parse(challenge.starts_at) <= now && (
+                          <Button
+                            variant="link"
+                            size="sm"
+                            className="h-auto px-0 py-1"
+                            aria-label={`Review submissions for ${challenge.title}`}
+                            onClick={() => onReview(challenge)}
+                          >
+                            <Images className="size-4" aria-hidden="true" />
+                            Review submissions
+                          </Button>
+                        )}
                       </div>
                     </div>
                     <div className="col-start-1 row-start-2 text-sm xl:col-start-2 xl:row-start-1">
