@@ -70,9 +70,12 @@ BEGIN
       pg_temp.challenge_payload() || '{"details":[""]}'::jsonb);
     RAISE EXCEPTION 'Edit accepted an empty mission step';
   EXCEPTION WHEN check_violation THEN NULL; END;
+  -- Set up the collision explicitly; fresh organizations need no seeded weeks.
+  PERFORM public.create_circle_weekly_challenge('41000000-0000-0000-0000-000000000010',
+    pg_temp.challenge_payload() || '{"title":"Collision fixture","starts_at":"2027-02-08T00:00:00+08:00","ends_at":"2027-02-15T00:00:00+08:00"}'::jsonb);
   BEGIN
     PERFORM public.update_circle_weekly_challenge('41000000-0000-0000-0000-000000000010', id,
-      pg_temp.challenge_payload() || '{"starts_at":"2026-12-21T00:00:00+08:00","ends_at":"2026-12-28T00:00:00+08:00"}'::jsonb);
+      pg_temp.challenge_payload() || '{"starts_at":"2027-02-08T00:00:00+08:00","ends_at":"2027-02-15T00:00:00+08:00"}'::jsonb);
     RAISE EXCEPTION 'Edit accepted duplicate Monday';
   EXCEPTION WHEN unique_violation THEN NULL; END;
   PERFORM public.set_circle_weekly_challenges_enabled('41000000-0000-0000-0000-000000000010', false);

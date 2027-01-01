@@ -69,3 +69,14 @@ validation, direct-write denial, and disabled-account access.
 Rollback the application using the preceding Cloudflare Worker version
 `82710f4d-b392-495f-8a25-efffbaa09ffa`. Keep the additive database migration and any
 created challenges; an application rollback does not require deleting shared data.
+
+## Editable challenge rollout verification
+
+On January 1, 2027, the target database already contained the migration's exact
+management and update function bodies and the intended execution grants. The
+rollback-based SQL suite passed against that database, and version
+`20270101010000` was recorded as applied without recreating the functions.
+Assertions cover editing, unchanged identity and publication, disabled schedules,
+duplicate weeks, missing challenges, malformed steps, and organization/admin
+access boundaries. Test challenge weeks are created explicitly; the suite does
+not depend on seeded missions or disable the people-limit trigger.
