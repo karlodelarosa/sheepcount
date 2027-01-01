@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { RewardsPanel } from "@/app/(protected)/circles/_components/rewards-panel";
+import { RewardsLayout } from "@/app/(protected)/circles/_components/rewards-layout";
 import { RewardDialog } from "@/app/(protected)/circles/_components/reward-dialog";
 import {
   rewardTargets,
@@ -26,13 +27,39 @@ const initial: ManagedRewards = {
   })),
   rules: [],
 };
-function Demo() {
-  const [data, setData] = useState(initial);
+function Demo({
+  populated = false,
+  navigation = false,
+}: {
+  populated?: boolean;
+  navigation?: boolean;
+}) {
+  const [section, setSection] = useState("levels");
+  const [tab, setTab] = useState("catalog");
+  const [data, setData] = useState<ManagedRewards>(() =>
+    populated
+      ? {
+          ...initial,
+          personal_enabled: false,
+          rules: initial.levels.slice(1).map(level => ({
+            id: String(level.level),
+            title: `Recognition for reaching ${level.title}.`,
+            description: "",
+            kind: "milestone",
+            value: level.level,
+            active: true,
+            personal: false,
+            start_level: 1,
+            targets: [level.level],
+          })),
+        }
+      : initial,
+  );
   const [dialog, setDialog] = useState<{ editing: RewardRule | null } | null>(
     null,
   );
-  return (
-    <div className="mx-auto max-w-5xl p-4">
+  const content = (
+    <>
       <RewardsPanel
         data={data}
         onRefresh={() => {}}
@@ -70,7 +97,21 @@ function Demo() {
           }}
         />
       )}
+    </>
+  );
+  return navigation ? (
+    <div className="p-4 sm:p-8">
+      <RewardsLayout
+        section={section}
+        onSectionChange={setSection}
+        shopTab={tab}
+        onShopTabChange={setTab}
+        personal={content}
+        shop={<p>Reward shop</p>}
+      />
     </div>
+  ) : (
+    <div className="mx-auto max-w-5xl p-4">{content}</div>
   );
 }
 const meta = {
@@ -112,5 +153,37 @@ export const Setup: Story = {
     await userEvent.click(body.getByRole("button", { name: "Continue" }));
     await userEvent.click(body.getByRole("button", { name: "Save changes" }));
     await expect(canvas.getByText("At level 5")).toBeVisible();
+  },
+};
+
+export const PersonalRewardsAndMilestones: Story = {
+  render: () => <Demo populated navigation />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const table = within(
+      canvas.getByRole("table", { name: "Organization rewards" }),
+    );
+    await expect(table.getAllByText("Active")).toHaveLength(5);
+    await expect(
+      canvas.getByRole("switch", { name: "Allow personal reward setup" }),
+    ).not.toBeChecked();
+    await userEvent.click(
+      canvas.getByRole("switch", { name: "Allow personal reward setup" }),
+    );
+    await expect(
+      canvas.getByRole("switch", { name: "Allow personal reward setup" }),
+    ).toBeChecked();
+    await userEvent.click(
+      canvas.getByRole("switch", { name: "Levels and rewards" }),
+    );
+    await expect(table.getAllByText("Disabled")).toHaveLength(5);
+    await userEvent.click(
+      canvas.getByRole("switch", { name: "Levels and rewards" }),
+    );
+    await userEvent.click(canvas.getByText("Configured levels · 6"));
+    await expect(
+      canvas.getByText("Level 2 · Taking Root · 100 XP"),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByText("Configured levels · 6"));
   },
 };
