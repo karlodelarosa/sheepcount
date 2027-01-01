@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   CircleDashed,
   ExternalLink,
+  Gift,
   KeyRound,
   Loader2,
   Search,
@@ -62,6 +63,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { getOrganizationId } from "@/lib/supabase/tenant";
 import { requestCirclesAccount } from "./actions";
+import { OrganizationRewards } from "./_components/organization-rewards";
 import { OrganizationChallenges } from "./_components/organization-challenges";
 import { CreateAccountDialog } from "./_components/create-account-dialog";
 import {
@@ -366,6 +368,10 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
             <Target aria-hidden="true" />
             Organization Challenges
           </TabsTrigger>
+          <TabsTrigger value="rewards">
+            <Gift aria-hidden="true" />
+            Rewards
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="accounts" className="space-y-4">
@@ -506,6 +512,12 @@ function CirclesAccounts({ organizationId }: { organizationId: string }) {
 
         <TabsContent value="challenges">
           <OrganizationChallenges
+            key={organizationId}
+            organizationId={organizationId}
+          />
+        </TabsContent>
+        <TabsContent value="rewards">
+          <OrganizationRewards
             key={organizationId}
             organizationId={organizationId}
           />
