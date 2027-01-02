@@ -79,6 +79,12 @@ Ministry Lens sign-in page, its scripts, route redirects and the Outreach script
 Signed-in pages on the live sites have not been checked. One script returned 404
 for a few seconds during rollout and then recovered.
 
+Both releases were then merged to `main`. Circles was released again (`d8871d3`)
+with profile editing and settings in dialogs. Pushing Circles to `main` deploys it
+automatically through Cloudflare Workers Builds; that build is live as Worker
+`dfc1fc82-b905-4a11-8c3d-54e97d41aad9`. For Ministry Lens the push produced only a
+preview version, so the manually deployed Worker above stayed live.
+
 Release checks: 204 unit tests, 169 Storybook browser tests, TypeScript,
 changed-file ESLint and the production Next.js build pass. The production
 dependency audit reports zero vulnerabilities. Circles passes 503
