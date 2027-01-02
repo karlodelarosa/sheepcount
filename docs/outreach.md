@@ -1,7 +1,6 @@
 # Outreach
 
-Status: implemented. Migration applied to the production database on January 2, 2027;
-application deployment pending.
+Status: implemented. Released to production on January 2, 2027.
 
 Outreach records people met during evangelism and campus ministry. They stay out
 of People until they are moved there, so short conversations do not fill the

@@ -1,7 +1,6 @@
 # 201 file and church work — V1
 
-Status: implemented. Migrations applied to the production database on January 2, 2027;
-application deployment pending.
+Status: implemented. Released to production on January 2, 2027.
 
 Membership and church work are separate, manually recorded facts. A confirmed
 201 file means 16 Fundamentals and baptism were completed externally; neither

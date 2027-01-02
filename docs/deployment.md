@@ -58,7 +58,7 @@ The preceding SheepCount Worker version is
 `4c0ffdae-5839-4e07-9f22-2647b848619b`. Use the documented Wrangler rollback
 procedure to restore it if needed, preserving the shared database schema.
 
-## January 2, 2027 People, Circles review and Outreach release (not yet deployed)
+## January 2, 2027 People, Circles review and Outreach release
 
 Adds 201 file, church work and visitor tracking in People, submission review for
 Circles challenges, and the Outreach page.
@@ -67,18 +67,24 @@ Migrations `20270102010000` through `20270102040000` are already applied to the
 production database. The membership migration moved 11 people from the Worker
 journey stage to Discipleship because they did not have both qualifications.
 
-Deploy in this order:
+Deployed in this order on January 2, 2027:
 
-1. The Circles app with its matching challenge-rejection change. An older Circles
+1. The Circles app (`d52d682`, Worker `c1dcbf92-2c4a-431d-9901-5bd5e572759f`)
+   with its matching challenge-rejection change. An older Circles
    build labels a rejection notice as a like.
-2. Ministry Lens, from this release.
-3. Check sign-in, People, Circles challenges and Outreach on the live site.
+2. Ministry Lens (`7735bf2`, Worker `97b6e00b-9e0e-461d-af2f-6496102c167a`).
+
+Verified live: Circles health, its sign-in page and the new notice code; the
+Ministry Lens sign-in page, its scripts, route redirects and the Outreach script.
+Signed-in pages on the live sites have not been checked. One script returned 404
+for a few seconds during rollout and then recovered.
 
 Release checks: 204 unit tests, 169 Storybook browser tests, TypeScript,
 changed-file ESLint and the production Next.js build pass. The production
-dependency audit reports zero vulnerabilities. The Cloudflare bundle has not been
-built for this release.
+dependency audit reports zero vulnerabilities. Circles passes 503
+unit tests and 66 end-to-end tests (2 skipped).
 
 The preceding SheepCount Worker version is
-`1081135d-2f37-4274-b8ea-95f73f56333a`. Rolling back the Worker does not revert
+`1081135d-2f37-4274-b8ea-95f73f56333a`; for Circles it is
+`53627da1-1ce6-4d22-a393-8c271f2eaa27`. Rolling back the Worker does not revert
 the migrations or the stage changes.
