@@ -53,6 +53,7 @@ import { PersonProfileHero } from "../_components/person-profile-hero";
 import { PersonDetailTabs } from "../_components/person-detail-tabs";
 import { SpiritualFootprintTimeline } from "../_components/spiritual-footprint-timeline";
 import { PersonQuickActions } from "../_components/person-quick-actions";
+import { PrintPersonRecordButton } from "../_components/print-person-record-button";
 import { useOrganizationSettings } from "@/lib/organization-settings";
 import { useBaptism } from "@/lib/baptism";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -430,6 +431,15 @@ export function PersonDetails({
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </>
+          )}
+
+          {!isEditing && (
+            <PrintPersonRecordButton
+              person={person}
+              household={household}
+              householdMembers={householdMembers}
+              profileDetails={profileDetails}
+            />
           )}
 
           <Button
